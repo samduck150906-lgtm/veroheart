@@ -131,6 +131,7 @@ describe('AdminProducts', () => {
     h.fetchProductEditBundle.mockResolvedValue({product:{...row,coupang_link:'https://merchant.example/qa'},nutrition:null,ingredients:[]});
     renderProducts();expect(await screen.findByText(label,{exact:true})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'테스트 사료 1 수정'}));
     const dialog=await screen.findByRole('dialog',{name:'제품 정보 수정'});const save=within(dialog).getByRole('button',{name:'저장하기'});await waitFor(()=>expect(save).toHaveProperty('disabled',false));
+    expect(within(within(dialog).getByRole('region',{name:'저장된 생애주기'})).getByText(label,{exact:true})).toBeTruthy();
     fireEvent.click(save);await waitFor(()=>expect(h.saveProduct).toHaveBeenCalledOnce());expect(h.saveProduct.mock.calls[0][0].product.target_life_stage).toEqual(stages??[]);
   });
 
