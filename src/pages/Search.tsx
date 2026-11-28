@@ -347,7 +347,10 @@ export default function Search() {
 
   const displayResults = useMemo(() => {
     if (sortBy === 'default') {
-      return rankProductsForProfile(searchResults, effectiveProfile, { filterByPetType: false }).map(({ product, breakdown, score }) => ({
+      const eligible = searchResults.filter(product => resolveProductDisplayVerdict(product, effectiveProfile).canShowScore);
+      const pending = searchResults.filter(product => !resolveProductDisplayVerdict(product, effectiveProfile).canShowScore);
+      return [...rankProductsForProfile(eligible, effectiveProfile, { filterByPetType: false }),
+        ...pending.map(product => ({ product, breakdown: null, score: null }))].map(({ product, breakdown, score }) => ({
         product,
         breakdown,
         score,
@@ -357,7 +360,8 @@ export default function Search() {
     // 사실상 무의미하다 — 동점(무평점 포함)은 적합도 표시 점수로 2차 정렬한다.
     const arr = searchResults.map((product) => ({
       product,
-      tiebreak: resolveProductDisplayVerdict(product, effectiveProfile).score,
+      tiebreak: resolveProductDisplayVerdict(product, effectiveProfile).canShowScore
+        ? resolveProductDisplayVerdict(product, effectiveProfile).score : 0,
     }));
     if (sortBy === 'rating') {
       arr.sort(
@@ -461,7 +465,7 @@ export default function Search() {
 
   const showDiscovery = query.trim() === '';
 
-  const defaultSortLabel = personalized ? `${profile.name} 궁합순` : '제품 참고 점수순';
+  const defaultSortLabel = personalized ? `${profile.name} 궁합순` : '분석 가능 제품 우선';
   const sortLabel = sortBy === 'rating' ? '평점순' : defaultSortLabel;
 
   return (
