@@ -21,6 +21,7 @@ import {
 } from '../utils/score';
 import { analyzeFeed } from './feedAnalysis';
 import { runScoringPipeline } from './scoringPipeline';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
 
 const ing = (nameKo: string, riskLevel: Ingredient['riskLevel'] = 'safe'): Ingredient => ({
   id: nameKo,
@@ -40,7 +41,7 @@ const GA: GuaranteedAnalysis = {
   phosphorus: 1.0,
 };
 
-const CLEAN_PRODUCT: Product = {
+const CLEAN_PRODUCT: Product = representativeAdultProduct({
   id: 'prod-1',
   brand: '베로로',
   name: '테스트 어덜트 사료',
@@ -55,7 +56,7 @@ const CLEAN_PRODUCT: Product = {
   averageRating: 4.2,
   ingredients: [ing('닭고기'), ing('현미'), ing('연어오일'), ing('비트펄프'), ing('타우린')],
   guaranteedAnalysis: GA,
-};
+});
 
 const DANGER_PRODUCT: Product = {
   ...CLEAN_PRODUCT,

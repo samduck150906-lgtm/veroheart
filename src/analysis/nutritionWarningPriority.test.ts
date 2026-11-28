@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Product, UserPetProfile } from '../types';
-import { analyzeFeed } from './feedAnalysis';
+import { analyzeFeed as analyzeFeedRaw } from './feedAnalysis';
 import { NUTRITION_INSUFFICIENT_NOTICE } from './nutritionReadiness';
-import { generateAnalysisReport } from '../utils/analysis';
-import { buildProductConclusion } from '../utils/productConclusion';
+import { generateAnalysisReport as generateAnalysisReportRaw } from '../utils/analysis';
+import { buildProductConclusion as buildProductConclusionRaw } from '../utils/productConclusion';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
+// These diagnostic regressions explicitly assume sourced adult representative values.
+const analyzeFeed: typeof analyzeFeedRaw = (p, pet) => analyzeFeedRaw(representativeAdultProduct(p), pet);
+const generateAnalysisReport: typeof generateAnalysisReportRaw = (p, pet) => generateAnalysisReportRaw(representativeAdultProduct(p), pet);
+const buildProductConclusion: typeof buildProductConclusionRaw = (p, pet, report, options) => buildProductConclusionRaw(representativeAdultProduct(p), pet, report, options);
 
 const profile: UserPetProfile = { id: 'synthetic-pet', name: '합성 프로필', species: 'Dog', age: 4, allergies: [], healthConcerns: [] };
 const base: Product = { id: 'synthetic-food', name: '합성 사료', brand: '합성', category: 'food', imageUrl: '',
@@ -59,8 +64,7 @@ describe('assessed warnings take precedence over general nutrition scope copy', 
     for (const c of cases) {
       const report = generateAnalysisReport(c.product, c.pet);
       expect(report.summary).toContain(c.report);
-      expect(report.summary).toContain('기준 미달');
-      expect(report.summary.indexOf(c.report)).toBeLessThan(report.summary.indexOf('기준 미달'));
+      expect(report.summary).not.toContain('기준 미달'); // veterinary diets do not use adult-maintenance comparisons
       expect(buildProductConclusion(c.product, c.pet, report).headline).toContain(c.conclusion);
     }
   });

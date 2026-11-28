@@ -13,6 +13,13 @@ function caution(kind: AllergyRelationshipMatch['kind'], ingredientName: string)
 }
 
 describe('allergy display state', () => {
+  it.each([false, true])('source conflict stays ahead of pet-registration promises (profile %s)', hasAllergyProfile => {
+    const result = buildAllergyDisplayState({ allergyHits: ['닭'], allergyCautions: [] }, 'QA', { hasIngredientData: true, hasAllergyProfile, analysisStatus: 'blocked' });
+    expect(result.level).toBe('unknown');
+    expect(result.unknownReason).toBe('conflicting_ingredients');
+    expect(result.notice?.actionLabel).toBeUndefined();
+    expect(result.notice?.description).toContain('반려동물 등록만으로');
+  });
   it('keeps hard allergy copy explicit', () => {
     expect(buildAllergyDisplayState({ allergyHits: ['닭'], allergyCautions: [] }, '보리')).toEqual({
       level: 'hard',

@@ -187,7 +187,7 @@ describe('PDP redesign parts', () => {
 
   it('OfflineBanner: 오프라인 안내 문구를 담는다', () => {
     const html = renderToStaticMarkup(<OfflineBanner online={false} />);
-    expect(html).toContain('오프라인');
-    expect(html).toContain('저장된 정보를 표시 중');
+    expect(html).toContain('인터넷 연결을 확인해 주세요');
+    expect(html).not.toContain('저장된 정보를 표시 중');
   });
 });

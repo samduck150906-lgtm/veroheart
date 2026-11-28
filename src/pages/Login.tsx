@@ -227,7 +227,7 @@ export default function Login() {
         {mode === 'login' ? '이메일로 로그인' : '이메일로 시작하기'}
       </h1>
       <p style={{ margin: '0 0 24px', fontSize: '13.5px', color: VR.muted, lineHeight: 1.55 }}>
-        반려동물 프로필을 저장하면 맞춤 등급을 볼 수 있습니다.
+        제품 정보는 가입 없이 확인할 수 있습니다. 로그인하면 제품을 저장하고 등록한 회피원료를 대조할 수 있습니다.
       </p>
 
       {/* 로그인 / 회원가입 전환 */}

@@ -1,0 +1,14 @@
+import type { Product } from '../types';
+
+/** Synthetic, explicitly sourced adult fixture for calculator regression tests.
+ * Production rows must supply their own evidence; this helper is test-only. */
+export function representativeAdultProduct(product: Product): Product {
+  const keys = { crudeProtein:'crude_protein',crudeFat:'crude_fat',moisture:'moisture',calcium:'calcium',phosphorus:'phosphorus' };
+  return {targetPetType:'dog',targetLifeStage:['adult'],...product,
+    nutrientEvidence:product.nutrientEvidence??Object.entries(product.guaranteedAnalysis??{}).flatMap(([key,value])=>
+      keys[key as keyof typeof keys]&&typeof value==='number'?[{
+        nutrientCode:keys[key as keyof typeof keys],name:key,value,unit:'g/100g',basis:'as_fed' as const,qualifier:'typical' as const,
+        sourceUrl:'https://synthetic.example/adult-fixture',sourceVersion:'synthetic-qa-only-v1',
+      }]:[]),
+  };
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeFeed } from './feedAnalysis';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
 import type { Product, UserPetProfile, Ingredient } from '../types';
 
 function ing(nameKo: string, riskLevel: Ingredient['riskLevel'] = 'safe', nameEn = ''): Ingredient {
@@ -7,18 +8,18 @@ function ing(nameKo: string, riskLevel: Ingredient['riskLevel'] = 'safe', nameEn
 }
 
 function product(overrides: Partial<Product> = {}): Product {
-  return {
+  return representativeAdultProduct({
     id: 'p1',
     brand: '테스트',
     name: '테스트 사료',
-    category: '건식사료',
+    category: 'food',
     price: 30000,
     imageUrl: '',
     ingredients: [],
     reviewsCount: 0,
     averageRating: 0,
     ...overrides,
-  };
+  });
 }
 
 const dogProfile: UserPetProfile = {
@@ -102,7 +103,7 @@ describe('analyzeFeed — AAFCO 최소기준', () => {
   it('고양이 기준이 강아지보다 높다(단백 26 vs 18)', () => {
     const ga = { crudeProtein: 22, crudeFat: 12, moisture: 10 };
     const dog = analyzeFeed(product({ guaranteedAnalysis: ga }), dogProfile);
-    const cat = analyzeFeed(product({ guaranteedAnalysis: ga }), catProfile);
+    const cat = analyzeFeed(product({ targetPetType: 'cat', guaranteedAnalysis: ga }), catProfile);
     expect(dog.aafco.passed).toBe(true); // 건물기준 24.4% ≥ 18
     expect(cat.aafco.passed).toBe(false); // 24.4% < 26
   });
@@ -169,7 +170,7 @@ describe('analyzeFeed — 점수/등급', () => {
 describe('analyzeFeed — 급여량', () => {
   it('체중과 열량이 있으면 1일 급여량(g)을 계산한다', () => {
     const a = analyzeFeed(
-      product({ guaranteedAnalysis: { crudeProtein: 30, crudeFat: 15, moisture: 10 }, caloriesPer100g: 380 }),
+      product({ ingredients: [ing('닭고기')], guaranteedAnalysis: { crudeProtein: 30, crudeFat: 15, moisture: 10 }, caloriesPer100g: 380 }),
       { ...dogProfile, weightKg: 10 },
     );
     // RER=70*10^0.75≈393.6, DER=×1.6≈630, g=630/380*100≈166

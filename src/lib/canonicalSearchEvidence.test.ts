@@ -94,8 +94,8 @@ describe('current ingredient evidence across product entry points', () => {
   it('uses current raw and canonical names in the missing-RPC fallback', async () => {
     api.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'missing' } });
     const { searchProductsPage } = await import('./supabase');
-    expect((await searchProductsPage('닭고기')).products.map((item) => item.id)).toEqual(['p']);
-    expect((await searchProductsPage('쌀')).products).toEqual([]);
+    await expect(searchProductsPage('닭고기')).rejects.toMatchObject({ kind: 'configuration' });
+    await expect(searchProductsPage('쌀')).rejects.toMatchObject({ kind: 'configuration' });
   });
   it('hydrates brand products with the same current label as the detail', async () => {
     const { getProductsByBrand, getProductDetail } = await import('./supabase');

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import ExtractionConfirmStep from '../components/scan/ExtractionConfirmStep';

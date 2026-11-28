@@ -39,7 +39,8 @@ describe('resolveProductDisplayVerdict', () => {
     for (const input of [product({ ingredients: [] }), product({ ingredients: [], analysisStatus: 'ready' }), product({ analysisStatus: 'ready', unknownIngredientTerms: ['미확인'] })]) {
       expect(resolveProductDisplayVerdict(input, profile).canShowScore).toBe(false);
     }
-    expect(resolveProductDisplayVerdict(product(), profile).canShowScore).toBe(true);
+    // Even complete raw data cannot publish unvalidated numeric weights.
+    expect(resolveProductDisplayVerdict(product(), profile).canShowScore).toBe(false);
   });
   it('keeps safe product card score aligned with the recommendation score', () => {
     const input = product();

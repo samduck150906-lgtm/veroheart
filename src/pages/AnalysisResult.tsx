@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
+import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
 import { AlertCircle, Check, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { generateAnalysisReport } from '../utils/analysis';
@@ -393,7 +394,7 @@ export default function AnalysisResult() {
         <section role="status" style={{ background: 'var(--secondary)', padding: 24, borderRadius: 16 }}>
           <h1 style={{ fontSize: 20 }}>{product.name}</h1>
           <p>{readinessText}</p>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>현재 원료 정보로는 종합 점수·등급과 건강 적합성을 판정할 수 없습니다.</p>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{PUBLIC_SCORES_ENABLED ? '현재 원료 정보로는 종합 점수·등급과 건강 적합성을 판정할 수 없습니다.' : SCORE_REVIEW_NOTICE}</p>
         </section>
       )}
 

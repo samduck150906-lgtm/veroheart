@@ -20,6 +20,8 @@ import {
   signOut as supabaseSignOut
 } from '../lib/supabase';
 import { notify } from './useNotification';
+import { classifyProductQueryError } from '../lib/productQueryError';
+import { measure, setMeasurementAudience } from '../lib/measurement';
 import { rememberSelectedPet, restoreSelectedPet, sortPetsByRegistration } from '../lib/petPreferences';
 import {
   mapProductFromSupabaseRow,
@@ -164,6 +166,7 @@ export const useStore = create<StoreState>((set, get) => ({
     if (!authSubscription) {
       const { data } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, nextSession: Session | null) => {
         const user = nextSession?.user;
+        setMeasurementAudience(user?.app_metadata?.internal_qa === true);
         const id = user && !user.is_anonymous && user.app_metadata?.provider !== 'anonymous' ? user.id : null;
         if (get().userId === id) return;
         const nextEpoch = ++sessionEpoch;
@@ -187,6 +190,7 @@ export const useStore = create<StoreState>((set, get) => ({
           .on('postgres_changes', { event: '*', schema: 'public', table: 'product_ingredients' }, scheduleProductRefresh).subscribe();
       }
       const user = await getInitialSessionUser();
+      setMeasurementAudience(user?.app_metadata?.internal_qa === true);
       if (!isCurrent()) return;
       const id = user && !user.is_anonymous && user.app_metadata?.provider !== 'anonymous' ? user.id : null;
       if (get().userId !== id) set(privateReset);
@@ -318,6 +322,7 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   fetchProductDetail: async (id, background = false) => {
+    const started = performance.now();
     productDetailRequestId += 1;
     const requestId = productDetailRequestId;
     const isStale = () => requestId !== productDetailRequestId;
@@ -326,19 +331,23 @@ export const useStore = create<StoreState>((set, get) => ({
     try {
       const data = await getProductDetail(id);
       if (isStale()) return;
+      measure('lookup_completed', { source: 'detail', outcome: !data ? 'not_found' : data.analysisStatus === 'ready' && data.ingredients.length > 0 ? 'found' : 'information_insufficient', cache: 'none', durationMs: performance.now() - started }, `detail-${requestId}`);
+      if (data) measure('analysis_viewed', { source: 'detail', outcome: 'facts_only', cache: 'none' }, `detail-${requestId}`);
       if (!data) { ++productsRequestId; ++recentViewsRevision; }
       set((state) => ({ selectedProduct: data ?? null, productDetailError: '', isLoadingDetail: false, isLoadingProducts: data ? state.isLoadingCatalog : false,
         ...(!data ? { isLoadingCatalog: false, catalogRevision: state.catalogRevision + 1 } : {}),
         ...(!data ? { products: state.products.filter((p) => p.id !== id), recentViews: state.recentViews.filter((p) => p.id !== id) } : {}),
       }));
     } catch (err) {
-      console.error(err);
       if (isStale()) return;
+      const failure = classifyProductQueryError(err);
+      measure('lookup_completed', { source: 'detail', outcome: 'error', cache: 'none', durationMs: performance.now() - started }, `detail-${requestId}`);
+      console.warn('Product lookup failed', { reference: failure.reference });
       ++productsRequestId;
       ++recentViewsRevision;
       if (!background) notify.error('상품 정보를 가져오지 못했습니다.');
       set((state) => ({ selectedProduct: null, isLoadingDetail: false, isLoadingCatalog: false, isLoadingProducts: false,
-        productDetailError: '제품 정보를 불러오지 못했습니다. 제품 정보가 없는 것으로 판정하지 않았습니다.',
+        productDetailError: `${failure.message} (문의 코드: ${failure.reference})`,
         catalogRevision: state.catalogRevision + 1,
         products: state.products.filter((p) => p.id !== id), recentViews: state.recentViews.filter((p) => p.id !== id),
       }));
@@ -382,10 +391,13 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ favorites: next });
 
     // 어디서 다시 볼 수 있는지 바로 알려 준다. 찜해 놓고 찾지 못한다는 피드백이 있었다.
-    if (!isFav) notify.success('저장했습니다 · 마이페이지 > 저장한 제품');
 
     const ok = isFav ? await removeFavorite(userId, id) : await addFavorite(userId, id);
     if (epoch !== sessionEpoch || get().userId !== userId) return;
+    if (ok && !isFav) {
+      notify.success('저장했습니다 · 마이페이지 > 저장한 제품');
+      measure('product_saved', { source: 'favorite', outcome: 'saved' }, crypto.randomUUID());
+    }
     if (!ok) {
       // 서버 저장이 실패하면 낙관적 변경을 되돌린다 — UI 와 DB 가 갈라지면
       // 새로고침 시점에 찜이 사라져 사용자가 저장된 줄 알고 잃는다.

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_USER_PET_PROFILE, type Ingredient, type Product, type UserPetProfile } from '../types';
 import { resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import { loadHomeRecommendations, selectHomeRecommendations } from './homeRecommendations';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
 
 const api = vi.hoisted(() => ({ search: vi.fn() }));
 vi.mock('./supabase', () => ({ searchProductsPage: api.search }));
@@ -15,10 +16,10 @@ beforeEach(() => api.search.mockReset());
 
 describe('qualified home recommendations', () => {
   it('uses the actual personalized verdict at the inclusive 90-point boundary', () => {
-    const preferred: Product = {
+    const preferred: Product = representativeAdultProduct({
       ...food, id: '89', ingredients: [ingredient('닭고기'), ingredient('유산균'), ingredient('타우린')],
       guaranteedAnalysis: { crudeProtein: 30, crudeFat: 15, crudeFiber: 3, crudeAsh: 8, moisture: 10 },
-    };
+    });
     const pet = { ...profile, productPreferences: { '89': 3 } };
     expect(resolveProductDisplayVerdict(preferred, pet).score).toBe(89);
     expect(resolveProductDisplayVerdict(food, pet).score).toBe(90);
@@ -95,3 +96,7 @@ describe('qualified home recommendations', () => {
     await expect(loadHomeRecommendations(profile)).rejects.toThrow('synthetic later-page failure');
   });
 });
+
+// Dormant score-rendering mechanics remain tested with an explicitly enabled test policy.
+// LaunchTrust.test.tsx verifies that the production policy withholds these scores.
+vi.mock('../analysis/scorePublicationPolicy', async original => ({ ...await original<typeof import('../analysis/scorePublicationPolicy')>(), PUBLIC_SCORES_ENABLED: true }));

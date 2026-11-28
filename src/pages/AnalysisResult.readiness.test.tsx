@@ -70,8 +70,8 @@ describe('analysis result evidence boundary', () => {
   });
   it('retains a score for complete ingredient evidence', () => {
     show(base);
-    expect(screen.getByText(/^\d+점$/)).toBeTruthy();
-    expect(screen.getByText('원료 품질 근거')).toBeTruthy();
+    expect(screen.queryByText(/^\d+점$/)).toBeNull();
+    expect(screen.getByText(/통합 점수와 등급은 평가 근거 검토 중/)).toBeTruthy();
   });
   it('preserves known zero nutrition but suppresses disease advice without a full panel', () => {
     show({...base,guaranteedAnalysis:{crudeProtein:30,crudeFat:0}});

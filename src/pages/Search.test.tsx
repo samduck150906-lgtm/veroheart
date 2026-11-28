@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { DEFAULT_USER_PET_PROFILE } from '../types';
 import Search from './Search';
+import { clearSearchViewMemory } from '../lib/searchViewMemory';
 
 const api = vi.hoisted(() => ({ search: vi.fn(), categories: [] as import('../lib/productCategories').ProductCategory[] }));
 vi.mock('../lib/supabase', async (original) => ({
@@ -27,6 +28,7 @@ const show = (route = '/search') => render(<MemoryRouter initialEntries={[route]
 const finishDebounce = () => act(async () => { await vi.advanceTimersByTimeAsync(401); });
 
 beforeEach(() => {
+  clearSearchViewMemory();
   vi.useFakeTimers(); localStorage.clear();
   api.categories = [
     { name: '사료', hint: null, subCategories: ['dry', '습식'] },
@@ -191,10 +193,10 @@ it('distinguishes a partial loaded count and offers more products above the list
   const product = { id: 'first', name: '첫 제품', brand: '브랜드', category: 'food', imageUrl: '', ingredients: [], reviewsCount: 0, averageRating: 0 };
   api.search.mockResolvedValueOnce({ products: [product], nextOffset: 100 }).mockResolvedValueOnce({ products: [{ ...product, id: 'second', name: '다음 제품' }], nextOffset: null });
   show(); await finishDebounce();
-  expect(screen.getByText('1개 표시 중 · 제품 참고 점수순')).toBeTruthy();
+  expect(screen.getByText('1개 표시 중 · 기본순')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '제품 더 보기', exact: true }));
   await act(async () => {});
-  expect(screen.getByText('2개 · 제품 참고 점수순')).toBeTruthy();
+  expect(screen.getByText('2개 · 기본순')).toBeTruthy();
   expect(screen.getByText('다음 제품')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '제품 더 보기', exact: true })).toBeNull();
 });

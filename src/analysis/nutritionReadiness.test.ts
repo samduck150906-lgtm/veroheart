@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeFeed } from './feedAnalysis';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
 import { getNutritionPresentation, getNutritionReadiness, NUTRITION_INSUFFICIENT_NOTICE } from './nutritionReadiness';
 import type { GuaranteedAnalysis } from './types';
 import type { Product, UserPetProfile } from '../types';
@@ -8,7 +9,7 @@ const profile: UserPetProfile = { id: 'synthetic-pet', name: '합성 프로필',
 const ingredients: Product['ingredients'] = ['닭고기', '연어', '타우린', '유산균', '글루코사민'].map((nameKo) => ({
   id: nameKo, nameKo, nameEn: '', purpose: '', riskLevel: 'safe',
 }));
-const product = (patch: Partial<Product> = {}): Product => ({ id: 'synthetic-product', name: '합성 사료', brand: '합성',
+const product = (patch: Partial<Product> = {}): Product => representativeAdultProduct({ id: 'synthetic-product', name: '합성 사료', brand: '합성',
   category: 'food', imageUrl: '', ingredients, reviewsCount: 0, averageRating: 0, ...patch });
 const complete = { crudeProtein: 30, crudeFat: 15, crudeFiber: 3, crudeAsh: 8, moisture: 10 };
 

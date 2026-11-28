@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import ProductThumb from '../components/ProductThumb';
@@ -8,6 +8,7 @@ import PetCompatibilityPrompt from '../components/PetCompatibilityPrompt';
 import { normalizeProductDisplayName, resolveBrandLabel } from '../utils/productDisplay';
 import { gradePalette, VR } from '../lib/veroroDesign';
 import { useProductCategories } from '../lib/productCategories';
+import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
 import { HOME_RECOMMENDATION_MIN_SCORE } from '../lib/homeRecommendations';
 import { useHomeRecommendations } from '../hooks/useHomeRecommendations';
 import { describeIngredientAvailability } from '../utils/productDataCompleteness';
@@ -22,6 +23,7 @@ import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
 export default function Home() {
   const { profile, recentViews, isLoggedIn, catalogRevision, catalogError } = useStore();
   const navigate = useNavigate();
+  const [productQuery, setProductQuery] = useState('');
   const categories = useProductCategories();
   const hasPetProfile = isLoggedIn && isRealPetProfile(profile);
 
@@ -80,8 +82,19 @@ export default function Home() {
         우리 아이에게<br />맞는지 확인해 주세요
       </h1>
       <p style={{ margin: '0 0 18px', fontSize: '14px', color: VR.muted, lineHeight: 1.5 }}>
-        성분을 분석해 등급으로 안내합니다.
+        등록된 원료·영양 정보와 확인이 필요한 항목을 안내합니다. 제품마다 확인 범위가 다릅니다.
       </p>
+
+      <form role="search" onSubmit={event => {
+        event.preventDefault();
+        const query = productQuery.trim();
+        if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
+      }} style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <input aria-label="제품명 또는 브랜드 검색" value={productQuery} onChange={event => setProductQuery(event.target.value)}
+          placeholder="제품명·브랜드로 찾아보세요" maxLength={200}
+          style={{ flex: 1, minWidth: 0, padding: 14, borderRadius: 14, border: '1px solid var(--border)', fontSize: 16 }} />
+        <button type="submit" disabled={!productQuery.trim()} style={{ padding: '12px 18px', borderRadius: 14, border: '1px solid var(--border)' }}>검색</button>
+      </form>
 
       {/* 1순위 액션 — 바코드 스캔 */}
       <button
@@ -258,7 +271,7 @@ export default function Home() {
             <h2 id="home-recommendations-title" style={{ margin: 0, fontSize: '18px', fontWeight: 800, letterSpacing: '-0.03em' }}>
               {petLabel} 기준 참고 제품
             </h2>
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: VR.sub }}>궁합 점수 {HOME_RECOMMENDATION_MIN_SCORE}점 이상</span>
+            <span style={{ fontSize: '11.5px', fontWeight: 700, color: VR.sub }}>{PUBLIC_SCORES_ENABLED ? `궁합 점수 ${HOME_RECOMMENDATION_MIN_SCORE}점 이상` : '평가 근거 검토 중'}</span>
           </div>
           <p style={{ margin: '0 0 12px', fontSize: '12px', color: VR.sub, lineHeight: 1.5 }}>
             등록된 원료·프로필을 바탕으로 계산한 참고 점수입니다.
@@ -272,7 +285,7 @@ export default function Home() {
           )}
           {recommendations.status === 'ready' && recommendations.items.length === 0 && (
             <p role="status" style={{ fontSize: '13px', color: VR.sub, lineHeight: 1.6 }}>
-              현재 등록된 제품 중 궁합 점수 {HOME_RECOMMENDATION_MIN_SCORE}점 이상인 제품이 없습니다.
+              {PUBLIC_SCORES_ENABLED ? `현재 등록된 제품 중 궁합 점수 ${HOME_RECOMMENDATION_MIN_SCORE}점 이상인 제품이 없습니다.` : SCORE_REVIEW_NOTICE}
             </p>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
@@ -339,7 +352,7 @@ export default function Home() {
             우리 아이 성향 테스트 8문항
           </span>
           <span style={{ display: 'block', fontSize: '12.5px', color: 'var(--vr-on-inverse-sub)', marginTop: '3px' }}>
-            성향을 알면 사료 선택이 쉬워집니다
+            관찰한 행동을 정리해 보세요 · 영양 적합성 판정과는 별개입니다
           </span>
         </span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.4" strokeLinecap="round" aria-hidden>

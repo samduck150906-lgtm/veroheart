@@ -29,11 +29,11 @@ const show = () => render(<HelmetProvider><MemoryRouter initialEntries={['/produ
 describe('product detail guest compatibility', () => {
   it('replaces fit percentage and personal conclusions with registration guidance on logout', async () => {
     show();
-    await screen.findByRole('region', { name: '로니 참고 평가' });
+    await screen.findByRole('heading', { name: '닭고기 사료', level: 1 });
     act(() => useStore.setState({ isLoggedIn: false, userId: null }));
     expect(screen.queryByRole('region', { name: '로니 참고 평가' })).toBeNull();
     expect(screen.queryByText(/현재 궁합 점수는/)).toBeNull();
-    expect(screen.getByRole('button', { name: '로그인하고 우리 아이 등록하기' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '저장·회피원료 대조를 위해 로그인하기' })).toBeTruthy();
   });
 
   it('clears personalized allergy warnings in an already-open ingredient sheet on logout', async () => {
