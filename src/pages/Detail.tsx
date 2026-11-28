@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPublicOrigin, publicUrl } from '../lib/publicUrls';
 import { adultDietScope, isMilkProduct } from '../analysis/nutritionAssessmentScope';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -94,6 +94,8 @@ export default function Detail() {
     selectedProduct: product,
     isLoadingProducts,
     productDetailError,
+    productDetailFetchedAt,
+    isLoadingDetail,
     fetchProductDetail,
     products,
     userId,
@@ -122,14 +124,20 @@ export default function Detail() {
   const [selectedIngredient, setSelectedIngredient] = useState<(Ingredient & { description?: string }) | null>(null);
   const [scrollY, setScrollY] = useState(0);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  const refreshInFlight = useRef(false);
+  const refreshCurrent = useCallback(() => {
+    if (!id || refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    void fetchProductDetail(id, true).finally(() => { refreshInFlight.current = false; });
+  }, [id, fetchProductDetail]);
 
   useEffect(() => {
-    const on = () => setOnline(true);
+    const on = () => { setOnline(true); refreshCurrent(); };
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
-  }, []);
+  }, [refreshCurrent]);
 
   useEffect(() => {
     if (id) {
@@ -425,6 +433,15 @@ export default function Detail() {
       </Helmet>
 
       <OfflineBanner online={online} />
+      <section aria-label="제품 정보 조회 상태" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'var(--surface-alt)' }}>
+        <p style={{ flex: 1, margin: 0, fontSize: 11.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+          {productDetailFetchedAt && Number.isFinite(Date.parse(productDetailFetchedAt))
+            ? `마지막 성공 조회: ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(productDetailFetchedAt))} KST`
+            : '마지막 성공 조회 시각을 확인할 수 없습니다.'}
+          <br />이 시각 이후 변경 사항은 다시 조회해 확인해 주세요.
+        </p>
+        <button type="button" className="btn btn-outline" disabled={isLoadingDetail} onClick={refreshCurrent} style={{ fontSize: 11.5, padding: '9px 12px', flexShrink: 0 }}>{isLoadingDetail ? '다시 불러오는 중…' : '최신 정보 다시 불러오기'}</button>
+      </section>
       <p role="note" style={{ padding: 14, borderRadius: 12, background: 'var(--vr-soft)', lineHeight: 1.6 }}>{SCORE_REVIEW_NOTICE} 원료 이름이나 개수만으로 제품 전체의 위해성을 판단하지 않습니다.</p>
       {analysisReady && <StickyScoreBar score={safetyScore} name={productDisplay.name} visible={showStickyScore} progress={scrollProgress} scopeLabel={nutrition.scopeLabel} />}
 

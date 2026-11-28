@@ -130,6 +130,10 @@ describe('category navigation', () => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('search defaults and refresh', () => {
+  it.each([0,1])('explains rating ties only for the displayed unrated products (reviews=%s)',async(reviews)=>{
+    api.search.mockResolvedValue({products:[{id:'rating-qa',name:'별점 검증',brand:'QA',category:'food',imageUrl:'',ingredients:[],reviewsCount:reviews,averageRating:reviews?4:0}],nextOffset:null});
+    show('/search?sort=rating');await finishDebounce();const notice=screen.queryByText(/현재 표시된 제품에는 등록된 별점이 없습니다/);expect(Boolean(notice)).toBe(reviews===0);
+  });
   it('retries identical URL conditions, ignores duplicate retry clicks and preserves filters',async () => {
     api.search.mockRejectedValueOnce(new Error('synthetic failure'));
     show('/search?category=dry&pet=cat&lifeStage=어덜트&formulation=건식&brand=Fixture&health=관절&diet=1&exclude=닭&sort=rating');

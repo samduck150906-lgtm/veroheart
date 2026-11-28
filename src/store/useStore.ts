@@ -105,6 +105,7 @@ interface StoreState {
   isLoadingCatalog: boolean;
   isLoadingDetail: boolean;
   productDetailError: string;
+  productDetailFetchedAt: string | null;
   catalogError: string;
   isInitializing: boolean;
   initApp: () => Promise<void>;
@@ -141,6 +142,7 @@ export const useStore = create<StoreState>((set, get) => ({
   isLoadingCatalog: false,
   isLoadingDetail: false,
   productDetailError: '',
+  productDetailFetchedAt: null,
   catalogError: '',
   isInitializing: true,
 
@@ -327,14 +329,15 @@ export const useStore = create<StoreState>((set, get) => ({
     const requestId = productDetailRequestId;
     const isStale = () => requestId !== productDetailRequestId;
 
-    if (!background) set({ isLoadingProducts: true, isLoadingDetail: true, selectedProduct: null, productDetailError: '' });
+    if (!background || get().selectedProduct?.id !== id) set({ isLoadingProducts: true, isLoadingDetail: true, selectedProduct: null, productDetailError: '', productDetailFetchedAt: null });
+    else set({ isLoadingDetail: true, productDetailError: '' });
     try {
       const data = await getProductDetail(id);
       if (isStale()) return;
       measure('lookup_completed', { source: 'detail', outcome: !data ? 'not_found' : data.analysisStatus === 'ready' && data.ingredients.length > 0 ? 'found' : 'information_insufficient', cache: 'none', durationMs: performance.now() - started }, `detail-${requestId}`);
       if (data) measure('analysis_viewed', { source: 'detail', outcome: 'facts_only', cache: 'none' }, `detail-${requestId}`);
       if (!data) { ++productsRequestId; ++recentViewsRevision; }
-      set((state) => ({ selectedProduct: data ?? null, productDetailError: '', isLoadingDetail: false, isLoadingProducts: data ? state.isLoadingCatalog : false,
+      set((state) => ({ selectedProduct: data ?? null, productDetailError: '', productDetailFetchedAt: data ? new Date().toISOString() : null, isLoadingDetail: false, isLoadingProducts: data ? state.isLoadingCatalog : false,
         ...(!data ? { isLoadingCatalog: false, catalogRevision: state.catalogRevision + 1 } : {}),
         ...(!data ? { products: state.products.filter((p) => p.id !== id), recentViews: state.recentViews.filter((p) => p.id !== id) } : {}),
       }));
@@ -347,7 +350,7 @@ export const useStore = create<StoreState>((set, get) => ({
       ++recentViewsRevision;
       if (!background) notify.error('상품 정보를 가져오지 못했습니다.');
       set((state) => ({ selectedProduct: null, isLoadingDetail: false, isLoadingCatalog: false, isLoadingProducts: false,
-        productDetailError: `${failure.message} (문의 코드: ${failure.reference})`,
+        productDetailError: `${failure.message} (문의 코드: ${failure.reference})`, productDetailFetchedAt: null,
         catalogRevision: state.catalogRevision + 1,
         products: state.products.filter((p) => p.id !== id), recentViews: state.recentViews.filter((p) => p.id !== id),
       }));

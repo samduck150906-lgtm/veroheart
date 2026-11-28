@@ -697,6 +697,7 @@ export default function Search() {
       </div>
 
       {isLoading && displayResults.length === 0 && <ProductGridSkeleton count={6} />}
+      {!isLoading && sortBy === 'rating' && searchResults.length > 0 && searchResults.every(product => product.reviewsCount === 0) && <p role="status" style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--text-muted)' }}>현재 표시된 제품에는 등록된 별점이 없습니다. 평점 동률은 검색 관련도와 고정 순서를 따르며, 개인 궁합 순위가 아닙니다.</p>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {displayResults.map(({ product }) => (

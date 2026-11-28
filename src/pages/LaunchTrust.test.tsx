@@ -50,6 +50,13 @@ it('a source conflict takes priority over ten label matches',()=>{
   expect(describeIngredientAvailability({...product,analysisStatus:'blocked',confirmedLabelIngredientCount:10,
     ingredientLabelEntries:[{rawName:'닭고기',sourceVerified:true,traitResolved:true}]} as Product).label).toBe('원료 표기 확인 필요');
 });
+it('shows the successful read in KST and refreshes the same ID on explicit request and reconnection',async()=>{
+  let done!:()=>void;const fetch=vi.fn().mockResolvedValueOnce(undefined).mockImplementationOnce(()=>new Promise<void>(resolve=>{done=resolve;})).mockResolvedValue(undefined);
+  useStore.setState({productDetailFetchedAt:'2026-11-28T15:30:00Z',isLoadingDetail:false,fetchProductDetail:fetch});showDetail();fetch.mockClear();
+  expect(screen.getByRole('region',{name:'제품 정보 조회 상태'}).textContent).toContain('26. 11. 29.');
+  const button=screen.getByRole('button',{name:'최신 정보 다시 불러오기'});fireEvent.click(button);fireEvent.click(button);expect(fetch).toHaveBeenCalledTimes(1);expect(fetch).toHaveBeenLastCalledWith('qa',true);
+  await act(async()=>done());fireEvent(window,new Event('online'));expect(fetch).toHaveBeenCalledTimes(2);expect(fetch).toHaveBeenLastCalledWith('qa',true);
+});
 it('the report keeps guaranteed bounds and never publishes derived composition or energy without representative evidence',()=>{
   useStore.setState({selectedProduct:{...product,nutrientEvidence:[{nutrientCode:'crude_protein',name:'단백질',value:30,unit:'g/100g',basis:'as_fed',qualifier:'minimum',sourceUrl:'https://synthetic.example/qa',sourceVersion:'qa-only'}]}});
   render(<MemoryRouter initialEntries={['/analysis?productId=qa']}><AnalysisResult/></MemoryRouter>);
