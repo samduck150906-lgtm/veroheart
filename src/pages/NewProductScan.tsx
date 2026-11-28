@@ -401,6 +401,6 @@ function NewProductScanSession({ api, prepareImage = prepareLabelImage, ownerId 
   );
 }
 
-const pageStyle = { minHeight: '100vh', maxWidth: 480, margin: '0 auto', padding: 'calc(18px + env(safe-area-inset-top,0px)) 18px calc(30px + env(safe-area-inset-bottom,0px))', background: '#FAF9F4', color: '#15150F', boxSizing: 'border-box' as const, display: 'flex', flexDirection: 'column' as const };
+const pageStyle = { height: '100dvh', minHeight: 0, width: '100%', overflowY: 'auto' as const, flexShrink: 0, maxWidth: 480, margin: '0 auto', padding: 'calc(18px + env(safe-area-inset-top,0px)) 18px calc(30px + env(safe-area-inset-bottom,0px))', background: '#FAF9F4', color: '#15150F', boxSizing: 'border-box' as const, display: 'flex', flexDirection: 'column' as const };
 const backStyle = { width: 40, height: 40, borderRadius: 13, border: '1px solid #E5E3DA', background: '#fff', color: '#15150F', fontSize: 28, lineHeight: 1, cursor: 'pointer' };
 const centerCardStyle = { textAlign: 'center' as const, border: '1px solid #E8E7DF', borderRadius: 20, background: '#fff', padding: '34px 20px' };
