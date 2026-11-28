@@ -1,3 +1,4 @@
+import { reviewedLabelFixture } from '../test/reviewedLabelFixture';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,12 +7,12 @@ import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
 import ProductRow from './ProductRow';
 
 const pet = { ...DEFAULT_USER_PET_PROFILE, id: 'pet', name: '로니' };
-const product: Product = {
+const product: Product = reviewedLabelFixture({
   id: 'food', name: '닭고기 사료', brand: '브랜드', category: 'food', targetPetType: 'dog',
   imageUrl: '', reviewsCount: 0, averageRating: 0, analysisStatus: 'ready',
   ingredients: [{ id: 'chicken', nameKo: '닭고기', nameEn: 'chicken', purpose: '', riskLevel: 'safe' }],
   guaranteedAnalysis: { crudeProtein: 30, crudeFat: 15, crudeFiber: 3, crudeAsh: 8, moisture: 10 },
-};
+});
 afterEach(cleanup);
 
 describe('product row personalization boundary', () => {

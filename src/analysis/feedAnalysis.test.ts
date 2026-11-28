@@ -241,3 +241,19 @@ describe('analyzeFeed — 연어/어류 감지 및 데이터 부족 구분 (P0 �
     expect(`${a.summary} ${a.positives.join(' ')}`).not.toMatch(/안전|문제없음/);
   });
 });
+
+describe('registered ingredients and distinct proof lookup failures', () => {
+  it.each([
+    ['not_requested', '증거를 아직 조회하지 않아'],
+    ['unavailable', '조회 경로가 준비되지 않아'],
+    ['error', '증거를 불러오지 못해'],
+  ] as const)('keeps the %s reason even when stored readiness is unavailable', (status, notice) => {
+    const p = product({ analysisStatus: 'unavailable', ingredients: [ing('닭고기')] });
+    p.ingredientLabelEvidence = { lookup: { status } };
+    const result = analyzeFeed(p, dogProfile);
+    expect(result.cautions.join(' ')).toContain(notice);
+    expect(result.summary).toContain(notice);
+    expect(result.analysisReadiness.status).toBe('unavailable');
+    expect(result.ingredientQuality.total).toBe(1);
+  });
+});

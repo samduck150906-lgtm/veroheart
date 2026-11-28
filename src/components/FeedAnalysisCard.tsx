@@ -10,6 +10,7 @@ import { getNutritionPresentation } from '../analysis/nutritionReadiness';
 import { resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
 import { hasRepresentativeNutrients, isMilkProduct } from '../analysis/nutritionAssessmentScope';
+import { analysisReadinessNotice } from '../analysis/analysisReadiness';
 
 const GRADE_TONE: Record<FeedGrade, { fg: string; bg: string; label: string }> = {
   'A+': { fg: '#15803D', bg: '#DCFCE7', label: '매우 우수' },
@@ -49,13 +50,14 @@ export default function FeedAnalysisCard({ product, profile }: { product: Produc
   const tone = GRADE_TONE[display.grade];
   const iq = a.ingredientQuality;
   const analysisReady = display.canShowScore;
+  const evidencePending = a.analysisReadiness.reasonCodes.some(code => code.startsWith('label_') || code === 'multiple_current_labels');
   const nutrition = getNutritionPresentation(product.guaranteedAnalysis, product.nutrientEvidence);
   const representative = hasRepresentativeNutrients(product, ['crude_protein', 'crude_fat', 'crude_fiber', 'crude_ash', 'moisture']);
   const milk = isMilkProduct(product);
   // The score summary already displays this exact limitation; retain all actual warnings.
   const visibleCautions = a.cautions.filter(text =>
     !(nutrition.notice && text === nutrition.notice && a.summary.includes(text)) &&
-    (PUBLIC_SCORES_ENABLED || !/곡물·충전제|부산물 원료 포함|합성 첨가물 의심|위험 등급 성분|주의 등급 성분/.test(text)));
+    (PUBLIC_SCORES_ENABLED || !/곡물·충전제|부산물 원료 포함|합성 첨가물 의심|주의 등급 성분/.test(text)));
   if (milk || a.productType !== 'complete') return <section aria-label="제품 성분 정보" className="card" style={{ padding: 20, marginBottom: 24 }}>
     <h2>{milk ? '분유 제품 정보' : '간식·영양제 성분 정보'}</h2>
     <p>{milk ? '제조사의 조유 비율과 성장기 급여 안내를 확인해 주세요. 분말·조유 후·부피 기준 수치를 혼용하거나 일반 성체 주식 기준으로 평가하지 않습니다.' : '원재료의 기능과 알레르기 주의를 확인해 주세요. 완전사료의 단백질·지방 최소기준, 제1원료 단백질 등급, 하루 주식 급여량으로 평가하지 않습니다.'}</p>
@@ -88,6 +90,7 @@ export default function FeedAnalysisCard({ product, profile }: { product: Produc
             {analysisReady ? `${nutrition.scopeLabel} ${display.grade}등급` : '점수 판정 보류'}
           </span>
           <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--pdp-ink-muted)', lineHeight: 1.5 }}>{PUBLIC_SCORES_ENABLED ? a.summary : SCORE_REVIEW_NOTICE}</p>
+          {evidencePending && <p role="status" style={{ fontSize: 12, lineHeight: 1.6 }}>{analysisReadinessNotice(a.analysisReadiness)}</p>}
           <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--pdp-ink-muted)', lineHeight: 1.5 }}>{nutrition.detail}</p>
         </div>
       </div>

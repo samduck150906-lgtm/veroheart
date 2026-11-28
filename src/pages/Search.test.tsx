@@ -200,3 +200,14 @@ it('distinguishes a partial loaded count and offers more products above the list
   expect(screen.getByText('다음 제품')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '제품 더 보기', exact: true })).toBeNull();
 });
+
+it('keeps unapproved products searchable in source order without calculated ranking', async () => {
+  const base = {brand:'Synthetic',category:'food',imageUrl:'',reviewsCount:0,averageRating:0,analysisStatus:'ready',targetPetType:'dog'};
+  const first={...base,id:'pending-first',name:'원문 보류 첫 제품',ingredients:[]};
+  const second={...base,id:'pending-second',name:'원문 보류 둘째 제품',ingredients:[{id:'synthetic',nameKo:'닭고기',nameEn:'Chicken',riskLevel:'safe',purpose:''}]};
+  api.search.mockResolvedValue({products:[first,second],nextOffset:null});
+  show(); await finishDebounce();
+  const cards=screen.getAllByRole('button').filter(x=>x.textContent?.includes('원문 보류') && !x.getAttribute('aria-label')?.includes('상세'));
+  expect(cards.map(x=>x.textContent).join('|')).toMatch(/첫 제품.*둘째 제품/);
+  expect(screen.getByText('2개 · 기본순')).toBeTruthy();
+});
