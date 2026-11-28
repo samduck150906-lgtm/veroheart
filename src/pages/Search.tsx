@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   X,
   Trash2,
@@ -15,20 +15,20 @@ import StateView from '../components/StateView';
 import BottomSheet from '../components/BottomSheet';
 import ProductRequestSheet from '../components/ProductRequestSheet';
 import { ProductGridSkeleton } from '../components/Skeleton';
-import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
+import type { Product } from '../types';
 import { TossFilterSection } from '../components/TossUI';
 import { searchProductsPage, getAllIngredients, getBrands } from '../lib/supabase';
 import { useStore } from '../store/useStore';
 import standardFeedData from '../data/standard_feed_data.json';
 import { useStandardFeedDetail, type StandardFeedDetail } from '../lib/standardFeedDetail';
-import { rankProductsForProfile } from '../utils/score';
-import { isRealPetProfile, resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import FilterChip from '../components/ui/FilterChip';
 import { buildSearchSuggestions, deriveBrandOptions, ingredientsUsedBy, type Suggestion } from '../utils/searchSuggestions';
 import { productsForPetFilter, recommendedSearchKeywords } from '../utils/searchKeywords';
 import { isHealthFilterAvailable } from '../utils/healthFilterAvailability';
 import { VR } from '../lib/veroroDesign';
 import { resolveSearchCategory, useProductCategories } from '../lib/productCategories';
+import { measure } from '../lib/measurement';
+import { readSearchView, rememberSearchView } from '../lib/searchViewMemory';
 
 interface StandardFeedItem {
   id: number;
@@ -98,15 +98,23 @@ const HEALTH_CONCERN_OPTIONS = [
  */
 
 export default function Search() {
-  const { profile, products, catalogRevision, isLoggedIn } = useStore();
-  const personalized = isLoggedIn && isRealPetProfile(profile);
-  const effectiveProfile = personalized ? profile : DEFAULT_USER_PET_PROFILE;
+  const { products, catalogRevision } = useStore();
   const activeCategories = useProductCategories();
   const categoryChips = useMemo(
     () => ['전체', ...activeCategories.map((item) => item.name)],
     [activeCategories],
   );
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const viewKey = `${location.key}:${location.search}`;
+  const rememberedView = useMemo(() => navigationType === 'POP' ? readSearchView(viewKey) : undefined, [viewKey, navigationType]);
+  const loadedPrefix = useRef(100);
+  const restoreScroll = useRef<number | null>(null);
+  useEffect(() => () => {
+    rememberSearchView(viewKey, { targetOffset: loadedPrefix.current,
+      scrollTop: document.querySelector<HTMLElement>('.app-main')?.scrollTop ?? 0 });
+  }, [viewKey]);
   const { category, subCategory } = resolveSearchCategory(
     activeCategories, searchParams.get('category'), searchParams.get('subCategory'),
   );
@@ -157,7 +165,14 @@ export default function Search() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loadError, setLoadError] = useState('');
+  useLayoutEffect(() => {
+    if (isLoading || restoreScroll.current === null) return;
+    const scroll = document.querySelector<HTMLElement>('.app-main');
+    if (scroll) scroll.scrollTop = restoreScroll.current;
+    restoreScroll.current = null;
+  }, [isLoading, searchResults]);
   const requestEpoch = useRef(0);
+  const measurementSession = useRef(crypto.randomUUID());
   const sortBy = searchParams.get('sort') === 'rating' ? 'rating' : 'default';
   const setSortBy = (value: 'default' | 'rating') => setSearchParams(previous => {
     const next = new URLSearchParams(previous);
@@ -267,6 +282,8 @@ export default function Search() {
       setIsLoadingMore(false);
       setLoadError('');
       setNextOffset(null);
+      restoreScroll.current = rememberedView?.scrollTop ?? null;
+      measure('search_submitted', { source: 'search', outcome: 'started' }, `search-${measurementSession.current}-${epoch}`);
       try {
         const pet = filters.targetPetType;
         let page = await searchProductsPage(query, category, excludedIngredients, {
@@ -277,20 +294,37 @@ export default function Search() {
           brand: filters.brand || undefined,
           healthConcerns: filters.healthConcerns,
           dietPreset: filters.dietPreset,
+          sort: sortBy === 'rating' ? 'rating' : 'relevance',
         });
         let results = page.products;
+        let lastOffset = 0;
         let showingBroadMatches = false;
         // 직접 입력한 검색어가 카테고리·프로필 종·상세 필터에 가려져 0건이면,
         // 같은 운영 DB를 필터 없이 한 번 더 확인해 제품 자체가 누락되지 않게 한다.
         if (query.trim() && results.length === 0 && page.nextOffset === null) {
-          const broadMatches = await searchProductsPage(query.trim(), undefined, excludedIngredients);
+          const broadMatches = await searchProductsPage(query.trim(), undefined, excludedIngredients, { sort: sortBy === 'rating' ? 'rating' : 'relevance' });
           if (broadMatches.products.length > 0) {
             page = broadMatches;
             results = broadMatches.products;
             showingBroadMatches = true;
           }
         }
+        // Reload the previously viewed prefix from the live public boundary.
+        // Navigation restores position, never a saved safety verdict.
+        while (rememberedView && page.nextOffset !== null && page.nextOffset < rememberedView.targetOffset) {
+          if (cancelled || epoch !== requestEpoch.current) return;
+          lastOffset = page.nextOffset;
+          const next = await searchProductsPage(query, showingBroadMatches ? undefined : category, excludedIngredients, showingBroadMatches ? { sort: sortBy === 'rating' ? 'rating' : 'relevance' } : {
+            targetPetType: filters.targetPetType || undefined, targetLifeStage: filters.targetLifeStage || undefined,
+            formulation: filters.formulation || undefined, subCategory: subCategory || undefined, brand: filters.brand || undefined,
+            healthConcerns: filters.healthConcerns, dietPreset: filters.dietPreset, sort: sortBy === 'rating' ? 'rating' : 'relevance',
+          }, lastOffset);
+          if (next.nextOffset !== null && next.nextOffset <= lastOffset) throw new Error('검색 결과를 이어서 불러오지 못했습니다. 다시 시도해 주세요.');
+          results = [...new Map([...results, ...next.products].map(item => [item.id, item])).values()];
+          page = next;
+        }
         if (cancelled || epoch !== requestEpoch.current) return;
+        loadedPrefix.current = page.nextOffset ?? lastOffset + 100;
         setSearchResults(results);
         setNextOffset(page.nextOffset);
         setIsShowingBroadMatches(showingBroadMatches);
@@ -312,7 +346,7 @@ export default function Search() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, category, subCategory, filters, excludedIngredients, catalogRevision, retryAttempt]);
+  }, [query, category, subCategory, filters, excludedIngredients, catalogRevision, retryAttempt, sortBy, rememberedView]);
 
   const loadMore = async () => {
     if (nextOffset === null || isLoading || isLoadingMore) return;
@@ -322,7 +356,7 @@ export default function Search() {
     try {
       const page = await searchProductsPage(query, isShowingBroadMatches ? undefined : category,
         excludedIngredients,
-        isShowingBroadMatches ? {} : {
+        isShowingBroadMatches ? { sort: sortBy === 'rating' ? 'rating' : 'relevance' } : {
           targetPetType: filters.targetPetType || undefined,
           targetLifeStage: filters.targetLifeStage || undefined,
           formulation: filters.formulation || undefined,
@@ -330,8 +364,10 @@ export default function Search() {
           brand: filters.brand || undefined,
           healthConcerns: filters.healthConcerns,
           dietPreset: filters.dietPreset,
+          sort: sortBy === 'rating' ? 'rating' : 'relevance',
         }, nextOffset);
       if (epoch !== requestEpoch.current) return;
+      loadedPrefix.current = page.nextOffset ?? nextOffset + 100;
       setSearchResults(previous => [...new Map([...previous, ...page.products].map(p => [p.id, p])).values()]);
       setNextOffset(page.nextOffset);
     } catch (error) {
@@ -346,31 +382,10 @@ export default function Search() {
   }, []);
 
   const displayResults = useMemo(() => {
-    if (sortBy === 'default') {
-      const eligible = searchResults.filter(product => resolveProductDisplayVerdict(product, effectiveProfile).canShowScore);
-      const pending = searchResults.filter(product => !resolveProductDisplayVerdict(product, effectiveProfile).canShowScore);
-      return [...rankProductsForProfile(eligible, effectiveProfile, { filterByPetType: false }),
-        ...pending.map(product => ({ product, breakdown: null, score: null }))].map(({ product, breakdown, score }) => ({
-        product,
-        breakdown,
-        score,
-      }));
-    }
-    // 평점순: 대량 임포트 제품은 avg_rating이 전부 0이라 평점만으로는 정렬이
-    // 사실상 무의미하다 — 동점(무평점 포함)은 적합도 표시 점수로 2차 정렬한다.
-    const arr = searchResults.map((product) => ({
-      product,
-      tiebreak: resolveProductDisplayVerdict(product, effectiveProfile).canShowScore
-        ? resolveProductDisplayVerdict(product, effectiveProfile).score : 0,
-    }));
-    if (sortBy === 'rating') {
-      arr.sort(
-        (a, b) =>
-          b.product.averageRating - a.product.averageRating || b.tiebreak - a.tiebreak,
-      );
-    }
-    return arr.map(({ product }) => ({ product, breakdown: null, score: null }));
-  }, [searchResults, sortBy, effectiveProfile]);
+    // The RPC ranks the entire catalog before LIMIT/OFFSET. Never replace that
+    // order with a score/rating sort of the currently downloaded page.
+    return searchResults.map(product => ({ product, breakdown: null, score: null }));
+  }, [searchResults]);
 
   const toggleHealthConcern = (concern: string) => {
     setFilters(prev => ({
@@ -465,7 +480,7 @@ export default function Search() {
 
   const showDiscovery = query.trim() === '';
 
-  const defaultSortLabel = personalized ? `${profile.name} 궁합순` : '분석 가능 제품 우선';
+  const defaultSortLabel = query.trim() ? '검색 관련도순' : '기본순';
   const sortLabel = sortBy === 'rating' ? '평점순' : defaultSortLabel;
 
   return (
@@ -682,6 +697,7 @@ export default function Search() {
       </div>
 
       {isLoading && displayResults.length === 0 && <ProductGridSkeleton count={6} />}
+      {!isLoading && sortBy === 'rating' && searchResults.length > 0 && searchResults.every(product => product.reviewsCount === 0) && <p role="status" style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--text-muted)' }}>현재 표시된 제품에는 등록된 별점이 없습니다. 평점 동률은 검색 관련도와 고정 순서를 따르며, 개인 궁합 순위가 아닙니다.</p>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {displayResults.map(({ product }) => (
@@ -759,6 +775,7 @@ export default function Search() {
         }
       >
         <TossFilterSection title="정렬">
+          <p style={{ fontSize: 12, lineHeight: 1.6 }}>검색어가 있으면 정확한 제품명·식별자 일치를 먼저 표시합니다. 평점순은 전체 검색 결과에서 평점·후기 수를 비교하며, 무평점 동률은 관련도와 고정 순서를 따릅니다. 제품 안전성이나 개인 적합성 순위가 아닙니다.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {([{ id: 'default', label: defaultSortLabel }, { id: 'rating', label: '평점순' }] as const).map(({ id, label }) => (
               <FilterChip key={id} label={label} selected={sortBy === id} onClick={() => setSortBy(id)} />

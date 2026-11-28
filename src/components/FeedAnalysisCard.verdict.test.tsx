@@ -14,17 +14,20 @@ describe('상세·리포트 공통 점수와 영양 표시',()=>{
     const reviewed = reviewedLabelFixture(product);
     const display=resolveProductDisplayVerdict(reviewed,profile);
     render(<FeedAnalysisCard product={reviewed} profile={profile} />);
-    expect(screen.getByTestId('feed-display-score').textContent).toBe(String(display.score));
-    expect(screen.getByText(`${display.nutrition.scopeLabel} ${display.grade}등급`)).toBeTruthy();
+    expect(display.canShowScore).toBe(false);
+    expect(screen.getByTestId('feed-display-score').textContent).toBe('—');
+    expect(screen.getByText('점수 판정 보류')).toBeTruthy();
+    expect(screen.queryByText(`${display.nutrition.scopeLabel} ${display.grade}등급`)).toBeNull();
     expect(screen.getByText('2.8%')).toBeTruthy();
     expect(screen.getByText('7.4%')).toBeTruthy();
-    expect(screen.getByText(/kcal\/100g \(추정값\)/)).toBeTruthy();
+    expect(screen.queryByText(/kcal\/100g \(추정값\)/)).toBeNull(); // profile values alone do not establish a representative panel
   });
   it('대조 증거가 없으면 기초 수치와 기존 주의를 보존하면서 점수는 보류한다',()=>{
     const unreviewed = {...product,ingredients:[{...product.ingredients[0],riskLevel:'danger' as const}]};
     render(<FeedAnalysisCard product={unreviewed} profile={DEFAULT_USER_PET_PROFILE} />);
     expect(screen.getByTestId('feed-display-score').textContent).toBe('—');
-    expect(screen.getByText('분석 보류')).toBeTruthy();
+    expect(screen.getByText('점수 판정 보류')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/대조.*보류/);
     expect(screen.getByText('2.8%')).toBeTruthy();
     expect(screen.getByText('위험 등급 성분 1개 포함')).toBeTruthy();
   });

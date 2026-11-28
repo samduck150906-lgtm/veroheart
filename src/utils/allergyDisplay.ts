@@ -49,6 +49,12 @@ export function buildAllergyDisplayState(
   petName = '우리 아이',
   options: AllergyDisplayOptions = {},
 ): AllergyDisplayState {
+  if (options.analysisStatus === 'blocked') {
+    return { level: 'unknown', shortText: '출처 충돌 확인',
+      summaryText: '원료 정보가 서로 달라 알레르기 대조 판정을 보류함', unknownReason: 'conflicting_ingredients',
+      notice: { badge: '정보 확인 필요', title: '원료 정보가 서로 달라 확인이 필요합니다',
+        description: '출처 충돌을 먼저 확인해야 합니다. 반려동물 등록만으로 이 제품의 대조 판정이 가능해지지는 않습니다.' } };
+  }
   if (input.allergyHits.length > 0) {
     return {
       level: 'hard',
@@ -70,7 +76,7 @@ export function buildAllergyDisplayState(
       unknownReason: 'partial_ingredients', notice: { badge: '원료 등록됨', title: '등록된 원료를 확인할 수 있습니다', description: '아래 원료 목록은 확인할 수 있습니다. 전성분 라벨 대조가 완료되기 전에는 알레르기 일치 여부를 단정하지 않습니다.' } };
   }
   if ((options.hasIngredientData === false || options.analysisStatus === 'unavailable') &&
-      !options.unknownIngredientTerms?.length && options.analysisStatus !== 'partial' && options.analysisStatus !== 'blocked') {
+      !options.unknownIngredientTerms?.length && options.analysisStatus !== 'partial') {
     return {
       level: 'unknown',
       shortText: '원료 정보 부족',
@@ -99,7 +105,7 @@ export function buildAllergyDisplayState(
     };
   }
 
-  if (options.analysisStatus === 'partial' || (options.unknownIngredientTerms?.length ?? 0) > 0 && options.analysisStatus !== 'blocked') {
+  if (options.analysisStatus === 'partial' || (options.unknownIngredientTerms?.length ?? 0) > 0) {
     const examples = (options.unknownIngredientTerms ?? []).slice(0, 3);
     return {
       level: 'unknown',
@@ -112,20 +118,6 @@ export function buildAllergyDisplayState(
         description: examples.length > 0
           ? `아직 확인되지 않은 원료: ${examples.join(', ')}`
           : '확인된 원료의 주의 항목은 표시했지만, 제품 전체가 안전하다고 판단할 수는 없습니다.',
-      },
-    };
-  }
-
-  if (options.analysisStatus === 'blocked') {
-    return {
-      level: 'unknown',
-      shortText: '확인 필요',
-      summaryText: '원료 정보가 서로 달라 알레르기 분석을 완료하지 못함',
-      unknownReason: 'conflicting_ingredients',
-      notice: {
-        badge: '정보 확인 중',
-        title: '원료 정보가 서로 달라 확인이 필요합니다',
-        description: '서로 다른 표기를 검토한 뒤 분석 결과를 다시 제공합니다.',
       },
     };
   }

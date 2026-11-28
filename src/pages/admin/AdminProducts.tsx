@@ -295,7 +295,7 @@ const AdminProducts: React.FC = () => {
       main_category: mainCategoryNames.includes('사료') ? '사료' : mainCategoryNames[0],
       target_life_stage: [],
       product_health_concerns: [],
-      min_price: 0,
+      min_price: null,
       verification_status: 'pending',
       is_visible: true,
     });
@@ -332,7 +332,7 @@ const AdminProducts: React.FC = () => {
       const loaded = bundle.product as ProductForm;
       setCurrentProduct(loaded);
       setHealthConcernText((loaded.product_health_concerns ?? []).join(', '));
-      setPriceText(loaded.min_price ? String(loaded.min_price) : '');
+      setPriceText(loaded.min_price == null ? '' : String(loaded.min_price));
       if (bundle.nutrition) {
         const np = bundle.nutrition;
         const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -425,7 +425,7 @@ const AdminProducts: React.FC = () => {
         Number.isFinite(Number(currentProduct.kcal_per_100g)) && Number(currentProduct.kcal_per_100g) > 0
           ? Number(currentProduct.kcal_per_100g)
           : null,
-      min_price: Math.max(0, Number(priceText.replace(/[^0-9]/g, '') || 0)),
+      min_price: priceText.trim() === '' ? null : Math.max(0, Number(priceText.replace(/[^0-9]/g, ''))),
       target_life_stage: normalizeCommaValues(currentProduct.target_life_stage),
       product_health_concerns: normalizeCommaValues(healthConcernText),
     };
@@ -867,7 +867,7 @@ const AdminProducts: React.FC = () => {
                   <td>
                     <span className="admin-tag blue">{p.target_pet_type ? p.target_pet_type.toUpperCase() : '대상 미확인'}</span>
                     <div className="admin-item-sub" style={{ marginTop: 6 }}>
-                      {p.target_life_stage?.join(', ') || '전연령'}
+                      {p.target_life_stage?.join(', ') || '미지정'}
                     </div>
                   </td>
                   <td><strong>{(p.ingredientCount ?? 0).toLocaleString()}</strong>개</td>
@@ -911,7 +911,7 @@ const AdminProducts: React.FC = () => {
                     </button>
                   </td>
                   <td>
-                    <strong>₩{Number(p.min_price || 0).toLocaleString()}</strong>
+                    <strong>{p.min_price == null ? '미등록' : `₩${Number(p.min_price).toLocaleString()}`}</strong>
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div className="admin-actions">

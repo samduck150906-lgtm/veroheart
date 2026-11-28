@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { useNavigate } from 'react-router-dom';
 import { VIRAL_EVENT_CONFIG } from '../copy/marketing';
 import { isKakaoShareConfigured, kakaoShareTextWithLink } from '../lib/kakaoShare';

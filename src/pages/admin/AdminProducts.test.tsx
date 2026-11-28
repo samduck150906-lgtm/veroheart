@@ -112,6 +112,28 @@ describe('AdminProducts', () => {
 
   afterEach(() => cleanup());
 
+  it.each([[null,'미등록','',null],[0,'₩0','0',0],[12345,'₩12,345','12,345',12345]] as const)('keeps price %s distinct in listing, editor and save',async(price,label,input,saved)=>{
+    const row={...makeRow(1),min_price:price};h.fetchProductsPage.mockResolvedValue({rows:[row],total:1,brands:[]});
+    h.fetchProductEditBundle.mockResolvedValue({product:{...row,coupang_link:'https://merchant.example/qa'},nutrition:null,ingredients:[]});
+    renderProducts();await screen.findByText(label,{exact:true});fireEvent.click(screen.getByRole('button',{name:'테스트 사료 1 수정'}));
+    const dialog=await screen.findByRole('dialog',{name:'제품 정보 수정'});const save=within(dialog).getByRole('button',{name:'저장하기'});
+    await waitFor(()=>expect(save).toHaveProperty('disabled',false));expect(within(dialog).getByLabelText('가격 (원)')).toHaveProperty('value',input);
+    fireEvent.click(save);await waitFor(()=>expect(h.saveProduct).toHaveBeenCalledOnce());expect(h.saveProduct.mock.calls[0][0].product.min_price).toBe(saved);
+  });
+  it('clears an existing positive price to null without inventing zero',async()=>{
+    h.fetchProductEditBundle.mockResolvedValue({product:{...makeRow(1),coupang_link:'https://merchant.example/qa'},nutrition:null,ingredients:[]});
+    renderProducts();fireEvent.click(await screen.findByRole('button',{name:'테스트 사료 1 수정'}));const dialog=await screen.findByRole('dialog',{name:'제품 정보 수정'});
+    const input=within(dialog).getByLabelText('가격 (원)');await waitFor(()=>expect(input).toHaveProperty('value','10,000'));fireEvent.change(input,{target:{value:''}});
+    fireEvent.click(within(dialog).getByRole('button',{name:'저장하기'}));await waitFor(()=>expect(h.saveProduct).toHaveBeenCalledOnce());expect(h.saveProduct.mock.calls[0][0].product.min_price).toBeNull();
+  });
+  it.each([[null,'미지정'],[[],'미지정'],[['전연령'],'전연령'],[['퍼피','어덜트'],'퍼피, 어덜트']] as const)('never invents all-life-stages for %j',async(stages,label)=>{
+    const row={...makeRow(1),target_life_stage:stages===null?null:[...stages]};h.fetchProductsPage.mockResolvedValue({rows:[row],total:1,brands:[]});
+    h.fetchProductEditBundle.mockResolvedValue({product:{...row,coupang_link:'https://merchant.example/qa'},nutrition:null,ingredients:[]});
+    renderProducts();expect(await screen.findByText(label,{exact:true})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'테스트 사료 1 수정'}));
+    const dialog=await screen.findByRole('dialog',{name:'제품 정보 수정'});const save=within(dialog).getByRole('button',{name:'저장하기'});await waitFor(()=>expect(save).toHaveProperty('disabled',false));
+    fireEvent.click(save);await waitFor(()=>expect(h.saveProduct).toHaveBeenCalledOnce());expect(h.saveProduct.mock.calls[0][0].product.target_life_stage).toEqual(stages??[]);
+  });
+
   it('전건 조회 대신 서버 페이지네이션으로 조회한다', async () => {
     renderProducts();
     await waitFor(() => expect(h.fetchProductsPage).toHaveBeenCalled());

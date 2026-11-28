@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { VR } from '../lib/veroroDesign';
 
 export default function NotFound() {

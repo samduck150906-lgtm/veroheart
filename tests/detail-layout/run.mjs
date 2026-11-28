@@ -108,8 +108,11 @@ try {
       not_requested:'증거를 아직 조회하지 않아', unavailable:'조회 경로가 준비되지 않아',
       error:'증거를 불러오지 못해', absent:'전체 대조 완료 증거가 없어', stale:'증거가 오래되어' };
     const withheld = text.includes('검토 중');
-    assert.equal(withheld, evidence !== 'verified');
+    // A current whole-label receipt does not validate the public scoring model.
+    assert.equal(withheld, true);
+    assert.ok(text.includes('통합 점수와 등급은 평가 근거 검토 중으로 제공하지 않습니다.'));
     if (evidence !== 'verified') assert.ok(text.includes(expectedNotice[evidence]), `Missing accurate notice: ${evidence}`);
+    else for (const notice of Object.values(expectedNotice)) assert.ok(!text.includes(notice), `False missing-evidence notice: ${notice}`);
     await card.scrollIntoViewIfNeeded();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.screenshot({ path: `${output}/evidence-${evidence}-${width}.png` });

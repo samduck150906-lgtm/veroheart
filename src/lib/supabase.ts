@@ -7,7 +7,8 @@ import { AdminSessionExpiredError, notifyAdminSessionExpired, readAdminToken } f
 import { toExactIlikePattern, toOrIlikePattern } from './postgrestPattern';
 import { equivalentBarcodes } from '../utils/barcode';
 import { BarcodeLookupError } from './barcodeLookupError';
-import { ProductQueryError } from './productQueryError';
+import { ProductQueryError, classifyProductQueryError, productQueryWithDeadline } from './productQueryError';
+import { measure, setMeasurementAudience } from './measurement';
 import { isSourceLabelBrand } from '../utils/productDisplay';
 import {
   mapFeedingLogFromRow,
@@ -139,7 +140,12 @@ async function queryVisibleProducts<T>(
 ): Promise<VisibilityQueryResult<T>> {
   // Visibility is an access boundary. Missing schema/sort columns must never
   // disable it, including for subsequent queries in this browser session.
-  return run(true);
+  return productQueryWithDeadline(signal => {
+    const request = run(true) as PromiseLike<VisibilityQueryResult<T>> & {
+      abortSignal?: (signal: AbortSignal) => PromiseLike<VisibilityQueryResult<T>>;
+    };
+    return typeof request.abortSignal === 'function' ? request.abortSignal(signal) : request;
+  });
 }
 
 /**
@@ -185,10 +191,16 @@ export async function signUpWithEmail(email: string, password: string) {
 }
 
 export async function signInWithEmail(email: string, password: string) {
+  const attempt = crypto.randomUUID();
+  const started = performance.now();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
+  setMeasurementAudience(data?.user?.app_metadata?.internal_qa === true || email.toLowerCase().endsWith('@example.invalid'));
+  measure('auth_started', { source: 'auth', outcome: 'started' }, attempt);
+  const completed = !error && Boolean(data?.session?.user?.id);
+  measure(completed ? 'auth_completed' : 'auth_failed', { source: 'auth', outcome: completed ? 'completed' : 'failed', durationMs: performance.now() - started }, attempt);
   if (error) {
     notify.error('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
     return null;
@@ -244,7 +256,7 @@ export async function deleteUserPet(petId: string, userId: string): Promise<bool
 }
 
 async function withLabelComparisons(products: Product[]): Promise<Product[]> {
-  return loadLabelComparisons(products, ids => supabase.rpc('get_public_label_comparison', { p_product_ids: ids }));
+  return loadLabelComparisons(products, ids => productQueryWithDeadline(() => supabase.rpc('get_public_label_comparison', { p_product_ids: ids })));
 }
 
 // Products
@@ -300,7 +312,8 @@ export async function getProductDetail(productId: string): Promise<Product | nul
   // Per-material source/composition computed fields belong on this bounded
   // single-product query. Adding them to a 100-product list exceeds the hosted
   // anon statement deadline; list rows retain identity, raw label and risk data.
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) throw new ProductQueryError('configuration');
+  return productQueryWithDeadline(async signal => {
   const { data, error } = await queryVisibleProducts((withVisibilityFilter) => {
     let builder = supabase
       .from('products')
@@ -329,6 +342,7 @@ export async function getProductDetail(productId: string): Promise<Product | nul
       `)
       .eq('id', productId);
     if (withVisibilityFilter) builder = builder.eq('is_visible', true).in('verification_status', publicProductReviewStatuses());
+    if (typeof builder.abortSignal === 'function') builder = builder.abortSignal(signal);
     return builder.single();
   });
 
@@ -336,9 +350,10 @@ export async function getProductDetail(productId: string): Promise<Product | nul
     // PGRST116 is also returned for multiple rows: only an explicit zero-row
     // result means unavailable under the public predicates/RLS.
     if (error.code === 'PGRST116' && /(?:contains|result[^\n]*has) 0 rows/i.test(error.details ?? '')) return null;
-    throw new ProductQueryError();
+    throw classifyProductQueryError(error);
   }
   return (await withLabelComparisons([mapProductFromSupabaseRow(asProductRow(data))]))[0];
+  });
 }
 
 /** Revalidate saved/recent IDs against the public catalog with full scoring evidence. */
@@ -522,6 +537,7 @@ export async function findProductIdsByIngredientName(
 }
 
 export interface ProductSearchFilters {
+    sort?: 'relevance' | 'rating';
     subCategory?: string;
     targetLifeStage?: string;
     formulation?: string;
@@ -656,13 +672,14 @@ export async function searchProductsPage(
     return builder;
   };
 
-  const { data: rankedData, error: rpcError } = await supabase.rpc('search_catalog_products', {
+  const { data: rankedData, error: rpcError } = await productQueryWithDeadline(() => supabase.rpc('search_catalog_products', {
     p_query: normalizedQuery,
     p_category: category && category !== '전체' ? category : null,
     p_pet_type: filters.targetPetType || null,
     p_limit: 100,
     p_offset: safeOffset,
-  });
+    p_sort: filters.sort ?? 'relevance',
+  }));
 
   type RankedCatalogRow = { product_id: string; rank: number | string | null };
   const rankedRows = (rankedData ?? []) as RankedCatalogRow[];
@@ -676,24 +693,15 @@ export async function searchProductsPage(
   let rows: SupabaseProductRow[];
   let nextOffset: number | null = null;
   let rankById: Map<string, number> | null = null;
-  let fallbackSearchTerms: string[] | null = null;
 
   if (rpcError && !missingRpc) {
     throw new Error('검색 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
   }
 
   if (missingRpc) {
-    // 프런트가 마이그레이션보다 먼저 배포된 짧은 구간만 위한 폴백이다. 사용자 입력을
-    // PostgREST `.or()` 문자열로 조립하지 않고, 최대 100개 공개 행을 받아 리터럴로 비교한다.
-    const { data, error } = await queryVisibleProducts((withVisibilityFilter) =>
-      buildProductQuery(withVisibilityFilter, null).order('id').range(safeOffset, safeOffset + 99),
-    );
-    if (error) {
-      throw new Error('검색 결과를 불러오지 못했습니다.');
-    }
-    nextOffset = (data?.length ?? 0) === 100 ? safeOffset + 100 : null;
-    fallbackSearchTerms = normalizedQuery.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
-    rows = asProductRows(data);
+    // A partial first-100 scan cannot uphold global relevance/rating order.
+    // Show a recoverable service error until the versioned RPC is installed.
+    throw new ProductQueryError('configuration');
   } else {
     const rankedIds = rankedRows.map((row) => row.product_id).filter(Boolean);
     nextOffset = rankedIds.length === 100 ? safeOffset + 100 : null;
@@ -714,13 +722,6 @@ export async function searchProductsPage(
     const product = mappedProducts[index];
     return { product, evidence: currentIngredientSearchEvidence(row, product) };
   });
-  if (fallbackSearchTerms?.length) {
-    filtered = filtered.filter(({ product, evidence }) => {
-      const searchable = [product.displayName, product.name, product.brand, product.barcode, ...evidence.terms]
-        .filter(Boolean).join(' ').toLowerCase();
-      return fallbackSearchTerms!.every((term) => searchable.includes(term));
-    });
-  }
   if (excludeIngredients.length > 0) {
     filtered = filtered.filter(({ evidence }) => !hasExcludedIngredient(evidence, excludeIngredients));
   }
@@ -732,7 +733,7 @@ export async function searchProductsPage(
     );
   }
 
-  // Secondary filters and the missing-RPC fallback run after raw pagination.
+  // Secondary filters preserve the globally ranked raw pagination order.
   // Keep looking until there is a visible match or the catalog is exhausted.
   if (filtered.length === 0 && nextOffset !== null) {
     return searchProductsPage(query, category, excludeIngredients, filters, nextOffset);
@@ -946,21 +947,31 @@ const FEEDING_LOG_SELECT = `
 export const FEEDING_LOG_PHOTO_BUCKET = 'feeding-log-photos';
 
 /** Upload returns an owner-scoped storage path, never a public URL. */
-export async function uploadFeedingLogPhoto(userId: string, file: File): Promise<string | null> {
+export async function uploadFeedingLogPhoto(userId: string, file: File, requestId?: string): Promise<string | null> {
   if (!isSupabaseConfigured || !userId) return null;
   const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif' })[file.type];
   if (!ext || file.size > 900 * 1024) return null;
-  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+  if (requestId && !/^[0-9a-f-]{36}$/i.test(requestId)) return null;
+  const path = `${userId}/${requestId ?? crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(FEEDING_LOG_PHOTO_BUCKET).upload(path, file, {
     cacheControl: '0', contentType: file.type, upsert: false,
   });
-  if (error) { console.error('Photo upload failed:', error.message); return null; }
+  if (error) {
+    if (requestId && String((error as { statusCode?: string }).statusCode) === '409') {
+      const existing = await supabase.storage.from(FEEDING_LOG_PHOTO_BUCKET).createSignedUrl(path, 60);
+      if (!existing.error && existing.data?.signedUrl) return path;
+    }
+    console.warn('Photo upload failed'); return null;
+  }
   return path;
 }
 
 export async function removeUnattachedFeedingPhoto(userId: string, value: string): Promise<void> {
   const path = ownedPhotoPath(value, userId, supabaseUrl);
   if (!path) return;
+  // A timed-out insert may already have committed. Never delete its photo.
+  const linked = await supabase.from('pet_feeding_logs').select('id').eq('user_id', userId).eq('image_url', path).limit(1);
+  if (linked.error || linked.data?.length) return;
   const { error } = await supabase.storage.from(FEEDING_LOG_PHOTO_BUCKET).remove([path]);
   if (error) console.warn('Unattached photo retained for account cleanup.');
 }
@@ -1209,12 +1220,25 @@ function toFeedingLogRowPayload(userId: string, input: FeedingLogInput) {
 export async function createFeedingLog(
   userId: string,
   input: FeedingLogInput,
+  requestId?: string,
 ): Promise<PetFeedingLog | null> {
-  const { data, error } = await supabase
+  if (requestId && !/^[0-9a-f-]{36}$/i.test(requestId)) return null;
+  const payload = toFeedingLogRowPayload(userId, input);
+  let { data, error } = await supabase
     .from('pet_feeding_logs')
-    .insert(toFeedingLogRowPayload(userId, input))
+    .insert({ ...payload, ...(requestId ? { id: requestId } : {}) })
     .select(FEEDING_LOG_SELECT)
     .single();
+  if (error?.code === '23505' && requestId) {
+    const existing = await supabase.from('pet_feeding_logs').select(FEEDING_LOG_SELECT).eq('id', requestId).eq('user_id', userId).single();
+    const same = existing.data && Object.entries(payload).every(([key, value]) => {
+      const stored = existing.data[key];
+      if (key === 'feeding_time') return (stored?.slice(0, 5) ?? null) === (value?.toString().slice(0, 5) ?? null);
+      if (['amount', 'preference_level'].includes(key) && value != null) return Number(stored) === Number(value);
+      return (stored ?? null) === (value ?? null);
+    });
+    if (!existing.error && same) { data = existing.data; error = null; }
+  }
   if (error) {
     console.error('createFeedingLog error:', error.message);
     notify.error('섭취 기록 저장에 실패했습니다.');

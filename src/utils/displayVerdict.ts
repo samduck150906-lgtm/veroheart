@@ -2,6 +2,7 @@ import type { Product, UserPetProfile } from '../types';
 import { DEFAULT_USER_PET_PROFILE } from '../types';
 import { productAnalysisReadiness, type AnalysisReadiness } from '../analysis/analysisReadiness';
 import { getNutritionPresentation } from '../analysis/nutritionReadiness';
+import { PUBLIC_SCORES_ENABLED } from '../analysis/scorePublicationPolicy';
 import {
   getRecommendationBreakdown,
   resolveDisplayVerdict,
@@ -52,7 +53,7 @@ export function resolveProductDisplayVerdict(product: Product, profile: UserPetP
 
   return {
     analysisReadiness,
-    canShowScore: product.ingredientDataLoaded !== false && analysisReadiness.status === 'ready',
+    canShowScore: PUBLIC_SCORES_ENABLED && product.ingredientDataLoaded !== false && analysisReadiness.status === 'ready',
     breakdown,
     verdict,
     score: verdict.score,

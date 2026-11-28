@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { DEFAULT_USER_PET_PROFILE } from '../types';
 import Search from './Search';
+import { clearSearchViewMemory } from '../lib/searchViewMemory';
 
 const api = vi.hoisted(() => ({ search: vi.fn(), categories: [] as import('../lib/productCategories').ProductCategory[] }));
 vi.mock('../lib/supabase', async (original) => ({
@@ -27,6 +28,7 @@ const show = (route = '/search') => render(<MemoryRouter initialEntries={[route]
 const finishDebounce = () => act(async () => { await vi.advanceTimersByTimeAsync(401); });
 
 beforeEach(() => {
+  clearSearchViewMemory();
   vi.useFakeTimers(); localStorage.clear();
   api.categories = [
     { name: '사료', hint: null, subCategories: ['dry', '습식'] },
@@ -128,6 +130,10 @@ describe('category navigation', () => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('search defaults and refresh', () => {
+  it.each([0,1])('explains rating ties only for the displayed unrated products (reviews=%s)',async(reviews)=>{
+    api.search.mockResolvedValue({products:[{id:'rating-qa',name:'별점 검증',brand:'QA',category:'food',imageUrl:'',ingredients:[],reviewsCount:reviews,averageRating:reviews?4:0}],nextOffset:null});
+    show('/search?sort=rating');await finishDebounce();const notice=screen.queryByText(/현재 표시된 제품에는 등록된 별점이 없습니다/);expect(Boolean(notice)).toBe(reviews===0);
+  });
   it('retries identical URL conditions, ignores duplicate retry clicks and preserves filters',async () => {
     api.search.mockRejectedValueOnce(new Error('synthetic failure'));
     show('/search?category=dry&pet=cat&lifeStage=어덜트&formulation=건식&brand=Fixture&health=관절&diet=1&exclude=닭&sort=rating');
@@ -191,10 +197,10 @@ it('distinguishes a partial loaded count and offers more products above the list
   const product = { id: 'first', name: '첫 제품', brand: '브랜드', category: 'food', imageUrl: '', ingredients: [], reviewsCount: 0, averageRating: 0 };
   api.search.mockResolvedValueOnce({ products: [product], nextOffset: 100 }).mockResolvedValueOnce({ products: [{ ...product, id: 'second', name: '다음 제품' }], nextOffset: null });
   show(); await finishDebounce();
-  expect(screen.getByText('1개 표시 중 · 분석 가능 제품 우선')).toBeTruthy();
+  expect(screen.getByText('1개 표시 중 · 기본순')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '제품 더 보기', exact: true }));
   await act(async () => {});
-  expect(screen.getByText('2개 · 분석 가능 제품 우선')).toBeTruthy();
+  expect(screen.getByText('2개 · 기본순')).toBeTruthy();
   expect(screen.getByText('다음 제품')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '제품 더 보기', exact: true })).toBeNull();
 });
@@ -207,5 +213,5 @@ it('keeps unapproved products searchable in source order without calculated rank
   show(); await finishDebounce();
   const cards=screen.getAllByRole('button').filter(x=>x.textContent?.includes('원문 보류') && !x.getAttribute('aria-label')?.includes('상세'));
   expect(cards.map(x=>x.textContent).join('|')).toMatch(/첫 제품.*둘째 제품/);
-  expect(screen.getByText('2개 · 분석 가능 제품 우선')).toBeTruthy();
+  expect(screen.getByText('2개 · 기본순')).toBeTruthy();
 });

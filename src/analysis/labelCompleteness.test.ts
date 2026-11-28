@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { assessLabelCompleteness } from './labelCompleteness';
 import { productAnalysisReadiness } from './analysisReadiness';
 import { reviewedLabelFixture } from '../test/reviewedLabelFixture';
@@ -109,3 +109,6 @@ describe('full-label comparison evidence boundary', () => {
     expect(resolveProductDisplayVerdict({ ...complete(), ingredientDataLoaded: false }, DEFAULT_USER_PET_PROFILE).canShowScore).toBe(false);
   });
 });
+
+// Exercise the retained numeric mechanism; LaunchTrust tests the deployed hold flag.
+vi.mock('./scorePublicationPolicy', async original => ({ ...await original<typeof import('./scorePublicationPolicy')>(), PUBLIC_SCORES_ENABLED: true }));

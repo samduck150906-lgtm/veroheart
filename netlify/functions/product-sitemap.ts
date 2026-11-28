@@ -5,6 +5,8 @@ interface SitemapProductRow {
   slug?: string | null;
   last_observed_at?: string | null;
   verification_status?: string | null;
+  has_ingredients?: boolean;
+  analysis_status?: string | null;
 }
 
 const CACHE_CONTROL = 'no-store';
@@ -28,9 +30,11 @@ async function readPublicProducts(baseUrl: string, anonKey: string): Promise<Sit
   const rows: SitemapProductRow[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const url = new URL('/rest/v1/products', baseUrl);
-    url.searchParams.set('select', 'id,slug,last_observed_at,verification_status');
+    url.searchParams.set('select', 'id,slug,last_observed_at,verification_status,has_ingredients,analysis_status');
     url.searchParams.set('is_visible', 'eq.true');
     url.searchParams.set('verification_status', 'in.(reviewed,verified)');
+    url.searchParams.set('has_ingredients', 'eq.true');
+    url.searchParams.set('analysis_status', 'eq.ready');
     url.searchParams.set('order', 'id.asc');
     url.searchParams.set('offset', String(offset));
     url.searchParams.set('limit', String(PAGE_SIZE));
@@ -43,7 +47,7 @@ async function readPublicProducts(baseUrl: string, anonKey: string): Promise<Sit
     if (!response.ok) throw new Error(`public products query failed (${response.status})`);
     const page = await response.json();
     if (!Array.isArray(page)) throw new Error('public products response is not an array');
-    rows.push(...(page as SitemapProductRow[]).filter(row => row.verification_status === 'reviewed' || row.verification_status === 'verified'));
+    rows.push(...(page as SitemapProductRow[]).filter(row => (row.verification_status === 'reviewed' || row.verification_status === 'verified') && row.has_ingredients === true && row.analysis_status === 'ready'));
     if (page.length < PAGE_SIZE) break;
   }
   return rows;

@@ -312,9 +312,9 @@ function ProfileContent() {
         </div>
         <h2 style={{ fontSize: '24px', fontWeight: 900, color: 'var(--text-dark)', marginBottom: '12px' }}>로그인이 필요합니다</h2>
         <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '32px', textAlign: 'center', lineHeight: 1.5 }}>
-          프로필을 설정하고 아이의 건강 맞춤
+          로그인하면 제품을 저장하고 등록한 회피원료를 대조하며
           <br />
-          사료 분석과 섭취 기록을 시작해 주세요.
+          반려동물별 섭취 기록을 관리할 수 있습니다.
         </p>
         <button
           className="btn btn-primary"

@@ -18,6 +18,8 @@ interface ProductMetadataRow {
   slug?: string | null;
   image_url?: string | null;
   verification_status?: string | null;
+  has_ingredients?: boolean;
+  analysis_status?: string | null;
 }
 
 function readEnvironment(primary: string, fallback: string): string {
@@ -48,7 +50,7 @@ async function fetchPublicProduct(id: string): Promise<ProductMetadataRow | null
   const url = new URL('/rest/v1/products', supabaseUrl);
   url.searchParams.set(
     'select',
-    'id,name,display_name,brand_name,variant_name,net_weight_text,slug,image_url,verification_status',
+    'id,name,display_name,brand_name,variant_name,net_weight_text,slug,image_url,verification_status,has_ingredients,analysis_status',
   );
   url.searchParams.set('id', `eq.${id}`);
   url.searchParams.set('is_visible', 'eq.true');
@@ -85,23 +87,45 @@ function injectMetadata(html: string, row: ProductMetadataRow, origin: string): 
     imageUrl: row.image_url,
   }, origin);
 
+  const robots = row.has_ingredients === true && row.analysis_status === 'ready' ? 'index,follow' : 'noindex,follow';
   return html
+    .replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '')
+    .replace(/<\/head>/i, `<meta name="robots" content="${robots}" /></head>`)
     .replace(
       /<title data-veroro-meta="title">[\s\S]*?<\/title>/i,
       `<title data-veroro-meta="title">${escapeHtmlText(metadata.title)}</title>`,
     )
     .replace(
-      /<meta data-veroro-meta="description"[^>]*>/i,
-      `<meta data-veroro-meta="description" name="description" content="${escapeHtmlAttribute(metadata.description)}" />`,
+      /<meta\b[^>]*data-veroro-meta="description"[^>]*>/i,
+      `<meta data-rh="true" data-veroro-meta="description" name="description" content="${escapeHtmlAttribute(metadata.description)}" />`,
     )
     .replace(
-      /<link data-veroro-meta="canonical"[^>]*>/i,
-      `<link data-veroro-meta="canonical" rel="canonical" href="${escapeHtmlAttribute(metadata.canonicalUrl)}" />`,
+      /<link\b[^>]*data-veroro-meta="canonical"[^>]*>/i,
+      `<link data-rh="true" data-veroro-meta="canonical" rel="canonical" href="${escapeHtmlAttribute(metadata.canonicalUrl)}" />`,
     )
     .replace(
-      /<script id="veroro-product-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>/i,
-      `<script id="veroro-product-jsonld" type="application/ld+json">${safeJson(metadata.jsonLd)}</script>`,
+      /<script\b[^>]*id="veroro-product-jsonld"[^>]*>[\s\S]*?<\/script>/i,
+      `<script data-rh="true" id="veroro-product-jsonld" type="application/ld+json">${safeJson(metadata.jsonLd)}</script>`,
     );
+}
+
+async function unavailableMetadata(shell: Response, url: URL, id: string): Promise<Response> {
+  if (!shell.headers.get('content-type')?.toLowerCase().includes('text/html')) return shell;
+  // A transient metadata read failure is not proof of a missing product. Keep
+  // recovery available, but never index a home-page canonical or empty Product.
+  const canonical = new URL(`/product/${id}`, url.origin).href;
+  const html = (await shell.clone().text())
+    .replace(/<title\b[^>]*data-veroro-meta="title"[^>]*>[\s\S]*?<\/title>/i, '<title data-veroro-meta="title">제품 정보 확인 중 | 베로로</title>')
+    .replace(/<meta\b[^>]*data-veroro-meta="description"[^>]*>/i, '<meta data-veroro-meta="description" name="description" content="제품 정보를 확인하고 있습니다. 연결 상태를 확인한 뒤 다시 조회해 주세요." />')
+    .replace(/<link\b[^>]*data-veroro-meta="canonical"[^>]*>/i, `<link data-veroro-meta="canonical" rel="canonical" href="${escapeHtmlAttribute(canonical)}" />`)
+    .replace(/<script\b[^>]*id="veroro-product-jsonld"[^>]*>[\s\S]*?<\/script>/i, '')
+    .replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '')
+    .replace(/<\/head>/i, '<meta name="robots" content="noindex,follow" /></head>');
+  const headers = new Headers(shell.headers);
+  headers.delete('content-length'); headers.delete('content-encoding');
+  headers.set('cache-control', 'no-store'); headers.set('netlify-cdn-cache-control', 'no-store');
+  headers.set('x-robots-tag', 'noindex, follow');
+  return new Response(html, { status: shell.status, statusText: shell.statusText, headers });
 }
 
 export default async function productMetadata(
@@ -116,7 +140,8 @@ export default async function productMetadata(
   try {
     const row = await fetchPublicProduct(match[1]);
     const shell = await shellPromise;
-    if (!row || !shell.headers.get('content-type')?.toLowerCase().includes('text/html')) return shell;
+    if (!row) return unavailableMetadata(shell, url, match[1]);
+    if (!shell.headers.get('content-type')?.toLowerCase().includes('text/html')) return shell;
 
     const html = injectMetadata(await shell.clone().text(), row, url.origin);
     const headers = new Headers(shell.headers);
@@ -130,7 +155,7 @@ export default async function productMetadata(
       headers,
     });
   } catch {
-    return shellPromise;
+    return unavailableMetadata(await shellPromise, url, match[1]);
   }
 }
 

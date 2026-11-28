@@ -1,6 +1,6 @@
 import { useEffect, useState, startTransition } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { ArrowLeft, Store, Package, Star, MessageSquare, Sparkles } from 'lucide-react';
 import { getProductsByBrand, getBrands } from '../lib/supabase';
 import { useStore } from '../store/useStore';

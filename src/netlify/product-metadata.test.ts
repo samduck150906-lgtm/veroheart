@@ -56,19 +56,26 @@ describe('product metadata edge function', () => {
       id: '11111111-1111-1111-1111-111111111111', name: '검수 전 제품', verification_status: status,
     }]), { status: 200 })));
     const response = await handler(request, { next: async () => htmlResponse() });
-    expect(await response.text()).toBe(SHELL);
+    const html = await response.text();
+    expect(html).not.toContain('검수 전 제품');
+    expect(html).not.toContain('veroro-product-jsonld');
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow');
   });
 
   it.each([
     ['missing row', vi.fn().mockResolvedValue(new Response('[]', { status: 200 }))],
     ['fetch error', vi.fn().mockRejectedValue(new Error('network'))],
-  ])('returns the untouched shell on %s', async (_label, fetchMock) => {
+  ])('keeps recovery available with noindex rather than a home canonical on %s', async (_label, fetchMock) => {
     vi.stubGlobal('Netlify', edgeEnvironment);
     vi.stubGlobal('fetch', fetchMock);
     const next = vi.fn().mockResolvedValue(htmlResponse());
 
     const response = await handler(request, { next });
-    expect(await response.text()).toBe(SHELL);
+    const html = await response.text();
+    expect(response.status).toBe(200); // failure is not evidence for a 404
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(html).toContain('href="https://veroro.example/product/11111111-1111-1111-1111-111111111111"');
+    expect(html).not.toContain('veroro-product-jsonld');
   });
 
   it('does not alter non-HTML responses', async () => {

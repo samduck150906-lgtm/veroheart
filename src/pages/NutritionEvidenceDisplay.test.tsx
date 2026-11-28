@@ -181,3 +181,7 @@ describe('nutrition evidence on shared public display paths (synthetic data, no 
     expect(screen.getAllByText(/등록된 원료·기초 영양 지표 기준/).length).toBeGreaterThan(0);
   });
 });
+
+// Dormant score-rendering mechanics remain tested with an explicitly enabled test policy.
+// LaunchTrust.test.tsx verifies that the production policy withholds these scores.
+vi.mock('../analysis/scorePublicationPolicy', async original => ({ ...await original<typeof import('../analysis/scorePublicationPolicy')>(), PUBLIC_SCORES_ENABLED: true }));

@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
+import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
+import { hasRepresentativeNutrients, isMilkProduct, nutrientQualifier } from '../analysis/nutritionAssessmentScope';
 import { AlertCircle, Check, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { generateAnalysisReport } from '../utils/analysis';
@@ -328,7 +330,7 @@ export default function AnalysisResult() {
   const cautions = useMemo(() => {
     const base = [
       breakdown?.speciesMismatch ? '다른 동물 종류 전용 제품입니다.' : null,
-      cautionIngredients.length > 0 ? `주의 성분 ${cautionIngredients.length}가지: ${cautionIngredients.map((i) => i.nameKo).slice(0, 3).join(', ')}` : null,
+      cautionIngredients.length > 0 ? `${PUBLIC_SCORES_ENABLED ? '주의 성분' : '함량·용도 확인이 필요한 원료 표기'} ${cautionIngredients.length}가지: ${cautionIngredients.map((i) => i.nameKo).slice(0, 3).join(', ')}` : null,
       dangerIngredients.length > 0 ? `위험 성분 ${dangerIngredients.length}가지: ${dangerIngredients.map((i) => i.nameKo).slice(0, 2).join(', ')}` : null,
       breakdown && breakdown.allergyHits.length > 0 ? `알레르기 의심: ${breakdown.allergyHits.join(', ')}` : null,
       allergyDisplay?.level === 'caution' || allergyDisplay?.level === 'unknown' ? allergyDisplay.summaryText : null,
@@ -339,7 +341,8 @@ export default function AnalysisResult() {
     return Array.from(new Set([...base, ...fromReport]));
   }, [cautionIngredients, dangerIngredients, breakdown, allergyDisplay, report, pipeline, readinessText]);
 
-  const nutrition = feedAnalysis?.macros ? {
+  const representativePanel = Boolean(product && product.category === 'food' && !isMilkProduct(product) && hasRepresentativeNutrients(product, ['crude_protein', 'crude_fat', 'crude_fiber', 'crude_ash', 'moisture']));
+  const nutrition = representativePanel && feedAnalysis?.macros ? {
     protein: feedAnalysis.macros.protein,
     fat: feedAnalysis.macros.fat,
     carbs: feedAnalysis.macros.carb,
@@ -352,7 +355,10 @@ export default function AnalysisResult() {
     return fields.flatMap(([key, label]) => {
       const raw = ga[key];
       const value = Number(raw);
-      return raw !== null && raw !== undefined && String(raw).trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100 ? [{ label, value }] : [];
+      const codes = {crudeProtein:'crude_protein',crudeFat:'crude_fat',crudeFiber:'crude_fiber',crudeAsh:'crude_ash',moisture:'moisture',calcium:'calcium',phosphorus:'phosphorus'};
+      const qualifier = product ? nutrientQualifier(product, codes[key], value) : undefined;
+      const prefix = qualifier === 'minimum' ? '≥' : qualifier === 'maximum' ? '≤' : qualifier === 'typical' ? '약 ' : '';
+      return raw !== null && raw !== undefined && String(raw).trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100 ? [{ label, value: `${prefix}${value}` }] : [];
     });
   }, [product]);
 
@@ -403,7 +409,7 @@ export default function AnalysisResult() {
         <section role="status" style={{ background: 'var(--secondary)', padding: 24, borderRadius: 16 }}>
           <h1 style={{ fontSize: 20 }}>{product.name}</h1>
           <p>{readinessText}</p>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>현재 원료 정보로는 종합 점수·등급과 건강 적합성을 판정할 수 없습니다.</p>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{PUBLIC_SCORES_ENABLED ? '현재 원료 정보로는 종합 점수·등급과 건강 적합성을 판정할 수 없습니다.' : SCORE_REVIEW_NOTICE}</p>
         </section>
       )}
 
@@ -485,7 +491,7 @@ export default function AnalysisResult() {
           {diseaseResults.length > 0 && <DiseaseFitCard results={diseaseResults} petName={profile.name} />}
           <HealthConcernEvidence presentation={concernPresentation} />
           {canShowScore && <InfoBlock title="좋은 점" color={RISK.safe.color} items={positives} empty="특별히 강조할 좋은 점을 찾지 못했습니다." />}
-          <InfoBlock title="주의 사항" color={RISK.caution.color} items={cautions} empty={canShowScore ? '현재 등록된 정보에서 별도 주의 항목은 확인되지 않았습니다.' : '아직 확인하지 못한 원료가 있어 주의 항목을 모두 안내할 수 없습니다.'} />
+          <InfoBlock title="주의 사항" color={RISK.caution.color} items={cautions} empty={readinessStatus === 'ready' ? '등록 정보에서 별도 주의 항목은 확인되지 않았습니다. 제품 안전성을 보장하지 않습니다.' : '아직 확인하지 못한 원료가 있어 주의 항목을 모두 안내할 수 없습니다.'} />
           {canShowScore && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <TargetCard title="등록 대상" tone="good" items={recommendTargets} />
             <TargetCard title="확인 필요" tone="bad" items={notRecommendTargets} />
@@ -503,15 +509,15 @@ export default function AnalysisResult() {
               <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>NFE는 100에서 조단백질·조지방·조섬유·조회분·수분을 뺀 차감 추정치입니다. 전분 실측값이나 식이섬유를 포함한 총 탄수화물과 구분합니다.</p>
             </> : reportedNutrients.length > 0 ? <>
               <dl style={{ display: 'grid', gap: 8 }}>{reportedNutrients.map(({ label, value }) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between' }}><dt>{label}</dt><dd>{value}%</dd></div>)}</dl>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>확인된 라벨 수치만 표시했습니다. 전체 영양 구성을 계산하기에는 정보가 부족합니다.</p>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>등록된 수치와 보장조건을 표시했습니다. 단위·유형·출처를 확인해 주세요. 동일 기준의 대표 분석값이 확인되지 않아 전체 영양 구성·NFE·열량 추정을 표시하지 않습니다.</p>
             </> : <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>영양 수치가 등록되지 않았습니다.</p>}
             <NutrientEvidenceDetails evidence={product.nutrientEvidence} />
           </div>
-          {feedAnalysis?.calories && <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--secondary)', borderRadius: 16, padding: 18 }}>
+          {feedAnalysis?.calories && (feedAnalysis.calories.measured || representativePanel) && <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--secondary)', borderRadius: 16, padding: 18 }}>
             <div style={{ fontSize: 32, fontWeight: 900 }}>{Math.round(feedAnalysis.calories.per100g * 10) / 10}</div>
             <div>
               <div style={{ fontSize: 14, fontWeight: 800 }}>kcal / 100g</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{feedAnalysis.calories.measured ? '라벨에 표시된 열량입니다' : '보장성분으로 계산한 추정 열량입니다'}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{feedAnalysis.calories.measured ? '라벨에 표시된 열량입니다' : '동일 기준의 대표 분석값으로 계산한 추정 열량입니다'}</div>
             </div>
           </div>}
           {feedAnalysis?.feedingBlockedReason && <p role="status" style={{ color: 'var(--caution-strong)', lineHeight: 1.6 }}>{feedAnalysis.feedingBlockedReason}</p>}
@@ -551,7 +557,7 @@ export default function AnalysisResult() {
           onClick={() => navigate('/search')}
           style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '15px 0', borderRadius: 16, border: '1px solid rgba(28,25,23,0.1)', background: 'rgba(255,255,255,0.96)', backdropFilter: 'blur(10px)', color: 'var(--text-dark)', fontSize: 14, fontWeight: 800, cursor: 'pointer', boxShadow: 'var(--shadow-md)' }}
         >
-          <Check size={17} /> 더 잘 맞는 상품
+          <Check size={17} /> 다른 제품 찾아보기
         </button>
         <button
           type="button"

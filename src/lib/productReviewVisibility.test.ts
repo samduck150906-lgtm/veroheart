@@ -42,6 +42,11 @@ describe.each([false, true])('public review boundary with verified-only setting 
     if (fallback) api.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'missing RPC' } });
     const db = await import('./supabase');
     db.setHideUnverifiedProducts(strict);
+    if (fallback) {
+      await expect(db.searchProductsPage('', '사료', [], { subCategory: 'dry' })).rejects.toMatchObject({ kind: 'configuration' });
+      expect(api.from).not.toHaveBeenCalled(); // no partial scan or relaxed access fallback
+      return;
+    }
     const result = await db.searchProductsPage('', '사료', [], { subCategory: 'dry' });
     expect(result.products.map(product => product.id)).toEqual(strict ? ['verified'] : ['reviewed', 'verified']);
     expect(api.rpc).toHaveBeenCalledWith('search_catalog_products', expect.objectContaining({ p_category: '사료' }));
@@ -54,7 +59,7 @@ describe.each([false, true])('public review boundary with verified-only setting 
     expect((await db.getProducts()).map(p => p.id)).toEqual(expected);
     expect((await db.searchProductsPage('')).products.map(p => p.id)).toEqual(expected);
     api.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'missing RPC' } });
-    expect((await db.searchProductsPage('')).products.map(p => p.id)).toEqual(expected);
+    await expect(db.searchProductsPage('')).rejects.toMatchObject({ kind: 'configuration' });
     expect((await db.getProductsByBrand('Brand')).map(p => p.id)).toEqual(expected);
     expect((await db.searchDiaryProducts('')).map(p => p.id)).toEqual(expected);
     expect((await db.getVisibleProductsByIds(catalog.map(p => p.id))).map(p => p.id)).toEqual(expected);
