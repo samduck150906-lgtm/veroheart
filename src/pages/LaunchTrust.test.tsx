@@ -12,6 +12,7 @@ import Search from './Search';
 import ProductRow from '../components/ProductRow';
 import ProductCard from '../components/ProductCard';
 import FeedAnalysisCard from '../components/FeedAnalysisCard';
+import AnalysisResult from './AnalysisResult';
 import { clearSearchViewMemory } from '../lib/searchViewMemory';
 const api=vi.hoisted(()=>({search:vi.fn(),createReview:vi.fn()}));
 vi.mock('../lib/supabase',async original=>({...await original<typeof import('../lib/supabase')>(),
@@ -48,6 +49,15 @@ it.each([false,true])('zero ingredients never promise that pet registration unlo
 it('a source conflict takes priority over ten label matches',()=>{
   expect(describeIngredientAvailability({...product,analysisStatus:'blocked',confirmedLabelIngredientCount:10,
     ingredientLabelEntries:[{rawName:'닭고기',sourceVerified:true,traitResolved:true}]} as Product).label).toBe('원료 표기 확인 필요');
+});
+it('the report keeps guaranteed bounds and never publishes derived composition or energy without representative evidence',()=>{
+  useStore.setState({selectedProduct:{...product,nutrientEvidence:[{nutrientCode:'crude_protein',name:'단백질',value:30,unit:'g/100g',basis:'as_fed',qualifier:'minimum',sourceUrl:'https://synthetic.example/qa',sourceVersion:'qa-only'}]}});
+  render(<MemoryRouter initialEntries={['/analysis?productId=qa']}><AnalysisResult/></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'영양소',exact:true}));
+  expect(screen.getByText('≥30%')).toBeTruthy();
+  expect(screen.queryByText('kcal / 100g')).toBeNull();
+  expect(screen.queryByText(/^NFE는 100에서/)).toBeNull();
+  expect(screen.getByRole('button',{name:'다른 제품 찾아보기'})).toBeTruthy();
 });
 it('failed detail lookup has same-product retry and search recovery without claiming offline cache',()=>{
   useStore.setState({selectedProduct:null,productDetailError:'서비스 응답에 문제가 있습니다. (문의 코드: PRODUCT_SERVER)'});

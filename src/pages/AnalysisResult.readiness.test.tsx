@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
 import AnalysisResult from './AnalysisResult';
+import { representativeAdultProduct } from '../test/representativeAdultProduct';
 
 const base: Product = { id:'food-1', name:'라벨 사료', brand:'브랜드', category:'food', targetPetType:'dog', imageUrl:'', reviewsCount:0, averageRating:0, ingredients:[{id:'chicken',nameKo:'닭고기',nameEn:'chicken',purpose:'',riskLevel:'safe'}], analysisStatus:'ready' };
 function Location() { const location = useLocation(); return <div data-testid="analysis-location">{location.search}</div>; }
@@ -47,10 +48,10 @@ describe('analysis result evidence boundary', () => {
     expect(screen.queryByText('탄수화물')).toBeNull();
     expect(screen.getByText('30%')).toBeTruthy();
   });
-  it('labels calculated calories as an estimate when the complete panel exists', () => {
-    show({...base,guaranteedAnalysis:{crudeProtein:30,crudeFat:15,crudeFiber:3,crudeAsh:8,moisture:10}});
+  it('labels calculated calories as an estimate when a representative complete panel exists', () => {
+    show(representativeAdultProduct({...base,guaranteedAnalysis:{crudeProtein:30,crudeFat:15,crudeFiber:3,crudeAsh:8,moisture:10}}));
     fireEvent.click(screen.getByRole('button',{name:'영양소'}));
-    expect(screen.getByText('보장성분으로 계산한 추정 열량입니다')).toBeTruthy();
+    expect(screen.getByText('동일 기준의 대표 분석값으로 계산한 추정 열량입니다')).toBeTruthy();
     expect(screen.queryByText('라벨에 표시된 열량입니다')).toBeNull();
   });
   it('does not analyze an arbitrary first catalog product without a selection', () => {
