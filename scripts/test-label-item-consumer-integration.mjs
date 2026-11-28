@@ -8,6 +8,12 @@ import {join,resolve} from 'node:path';
 const base='c355c15571f8608c197daa1754b81aea2fc15b27',consumer='9da1f647e377e2ce2b23ba3bd9c8010747376a38';
 const run=(cmd,args,options={})=>{const r=spawnSync(cmd,args,{encoding:'utf8',shell:process.platform==='win32'&&cmd==='npm',...options});assert.equal(r.status,0,r.stderr||`${cmd} failed`);return r.stdout;};
 for(const sha of [base,consumer])if(spawnSync('git',['cat-file','-e',sha+'^{commit}']).status!==0)run('git',['fetch','--no-tags','origin',sha]);
+// actions/checkout defaults to one commit. Without its parents an integrated
+// squash appears unrelated and the already-merged patch gets applied twice.
+if(run('git',['rev-parse','--is-shallow-repository']).trim()==='true') {
+ const head=run('git',['rev-parse','HEAD']).trim();
+ run('git',['fetch','--no-tags','--deepen=8','origin',head]);
+}
 const dir=join(await mkdtemp(join(tmpdir(),'label-consumer-integration-')),'checkout');run('git',['worktree','add','--detach',dir,'HEAD']);
 try{
  const patch=run('git',['diff','--binary',base,consumer,'--','src','tests/detail-layout','scripts/feed-nutrition-evidence.test.mjs','scripts/label-review-flow.test.mjs']);
