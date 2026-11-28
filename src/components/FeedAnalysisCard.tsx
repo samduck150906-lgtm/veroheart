@@ -9,7 +9,7 @@ import { describeIngredientAvailability } from '../utils/productDataCompleteness
 import { getNutritionPresentation } from '../analysis/nutritionReadiness';
 import { resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
-import { hasRepresentativeNutrients, isMilkProduct } from '../analysis/nutritionAssessmentScope';
+import { hasRepresentativeNutrients, isMilkProduct, nutrientQualifier } from '../analysis/nutritionAssessmentScope';
 import { analysisReadinessNotice } from '../analysis/analysisReadiness';
 
 const GRADE_TONE: Record<FeedGrade, { fg: string; bg: string; label: string }> = {
@@ -111,8 +111,8 @@ export default function FeedAnalysisCard({ product, profile }: { product: Produc
               const v = a.macros![m.key];
               if (m.key === 'carb' && !representative) return null;
               const code = { protein: 'crude_protein', fat: 'crude_fat', fiber: 'crude_fiber', ash: 'crude_ash', moisture: 'moisture', carb: 'nfe' }[m.key];
-              const fact = product.nutrientEvidence?.find(item => item.nutrientCode === code && item.value === v && item.basis === 'as_fed' && item.unit === 'g/100g');
-              const qualifier = fact?.qualifier === 'minimum' ? '≥' : fact?.qualifier === 'maximum' ? '≤' : fact?.qualifier === 'typical' ? '약 ' : '';
+              const recorded = nutrientQualifier(product, code, v);
+              const qualifier = recorded === 'minimum' ? '≥' : recorded === 'maximum' ? '≤' : recorded === 'typical' ? '약 ' : '';
               if (m.key !== 'protein' && m.key !== 'fat' && v <= 0) return null;
               return (
                 <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

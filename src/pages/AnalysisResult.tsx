@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { PUBLIC_SCORES_ENABLED, SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
-import { hasRepresentativeNutrients, isMilkProduct } from '../analysis/nutritionAssessmentScope';
+import { hasRepresentativeNutrients, isMilkProduct, nutrientQualifier } from '../analysis/nutritionAssessmentScope';
 import { AlertCircle, Check, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { generateAnalysisReport } from '../utils/analysis';
@@ -356,8 +356,7 @@ export default function AnalysisResult() {
       const raw = ga[key];
       const value = Number(raw);
       const codes = {crudeProtein:'crude_protein',crudeFat:'crude_fat',crudeFiber:'crude_fiber',crudeAsh:'crude_ash',moisture:'moisture',calcium:'calcium',phosphorus:'phosphorus'};
-      const facts = product?.nutrientEvidence?.filter(fact => fact.nutrientCode === codes[key] && fact.value === value && fact.unit === 'g/100g' && fact.basis === 'as_fed') ?? [];
-      const qualifier = facts.length === 1 ? facts[0].qualifier : undefined;
+      const qualifier = product ? nutrientQualifier(product, codes[key], value) : undefined;
       const prefix = qualifier === 'minimum' ? '≥' : qualifier === 'maximum' ? '≤' : qualifier === 'typical' ? '약 ' : '';
       return raw !== null && raw !== undefined && String(raw).trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100 ? [{ label, value: `${prefix}${value}` }] : [];
     });

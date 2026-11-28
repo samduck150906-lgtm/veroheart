@@ -1,4 +1,16 @@
 import type { Product } from '../types';
+const nutrientAliases: Record<string, string> = {crude_protein:'protein',crude_fat:'fat',crude_fiber:'fiber',crude_ash:'ash'};
+export function nutrientCodeMatches(actual: string, expected: string): boolean {
+  return (nutrientAliases[actual] ?? actual) === (nutrientAliases[expected] ?? expected);
+}
+/** An unspecified duplicate does not cancel a recorded bound. Conflicting
+ * explicit qualifiers are left unresolved; no first-row selection. */
+export function nutrientQualifier(product: Product, code: string, value: number) {
+  const facts = (product.nutrientEvidence ?? []).filter(fact => nutrientCodeMatches(fact.nutrientCode, code) &&
+    fact.value === value && fact.unit === 'g/100g' && fact.basis === 'as_fed' && fact.sourceUrl && fact.sourceVersion && fact.qualifier !== 'unspecified');
+  const qualifiers = new Set(facts.map(fact => fact.qualifier));
+  return qualifiers.size === 1 ? facts[0].qualifier : undefined;
+}
 export function isMilkProduct(product: Product): boolean {
   return /milk|분유|밀크|대용유/i.test([product.name, product.displayName, product.subCategory].join(' '));
 }
@@ -19,7 +31,7 @@ export function hasRepresentativeNutrients(product: Product, codes: string[]): b
   let source: string | undefined;
   return codes.every(code => {
     const key = keys[code as keyof typeof keys];
-    const facts = (product.nutrientEvidence ?? []).filter(fact => fact.nutrientCode === code);
+    const facts = (product.nutrientEvidence ?? []).filter(fact => nutrientCodeMatches(fact.nutrientCode, code));
     if (!key || facts.length !== 1) return false;
     const fact = facts[0];
     const identity = `${fact.sourceUrl}|${fact.sourceVersion}`;
