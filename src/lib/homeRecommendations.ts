@@ -4,6 +4,7 @@ import { searchProductsPage } from './supabase';
 
 export const HOME_RECOMMENDATION_MIN_SCORE = 90;
 const HOME_RECOMMENDATION_LIMIT = 3;
+const HOME_RECOMMENDATION_TIMEOUT_MS = 12_000;
 
 export function selectHomeRecommendations(products: Product[], profile: UserPetProfile) {
   if (!isRealPetProfile(profile)) return [];
@@ -29,6 +30,25 @@ export async function loadHomeRecommendations(
   isCancelled: () => boolean = () => false,
 ): Promise<HomeRecommendation[]> {
   if (!isRealPetProfile(profile)) return [];
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new Error('추천 제품 조회 시간이 초과됐습니다.'));
+    }, HOME_RECOMMENDATION_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([scanRecommendationPages(profile, () => expired || isCancelled()), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function scanRecommendationPages(
+  profile: UserPetProfile,
+  isCancelled: () => boolean,
+): Promise<HomeRecommendation[]> {
   let offset = 0;
   let recommendations: HomeRecommendation[] = [];
   while (!isCancelled()) {
