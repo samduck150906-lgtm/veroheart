@@ -1130,6 +1130,11 @@ const AdminProducts: React.FC = () => {
                 options={PET_TYPES}
                 onChange={(value) => setCurrentProduct({ ...currentProduct, target_pet_type: value })}
               />
+              <section aria-label="저장된 생애주기" className="admin-form-group">
+                <strong>생애주기</strong>
+                <p>{currentProduct.target_life_stage?.join(', ') || '미지정'}</p>
+                <p className="admin-hint">저장된 값을 표시합니다. 미지정은 전연령을 뜻하지 않습니다. 제품명으로 추정하거나 이 양식에서 임의로 채우지 않습니다.</p>
+              </section>
               {(!currentProduct.target_pet_type || productSpeciesConflict(currentProduct.name ?? '',currentProduct.target_pet_type)) && <p role="status" style={{ color: '#9a6700' }}>
                 {!currentProduct.target_pet_type ? '대상 동물은 자동 지정하지 않습니다. 공식 자료에서 확인한 뒤 선택해 주세요. 미확인 상태는 검수 대기로 저장할 수 있습니다.' : '제품명과 대상 동물의 표기가 충돌합니다. 제품명만으로 확정하지 말고 공식 자료를 대조해 주세요.'}
               </p>}
