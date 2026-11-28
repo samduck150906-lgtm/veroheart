@@ -274,7 +274,7 @@ export default function Home() {
             <span style={{ fontSize: '11.5px', fontWeight: 700, color: VR.sub }}>{PUBLIC_SCORES_ENABLED ? `궁합 점수 ${HOME_RECOMMENDATION_MIN_SCORE}점 이상` : '평가 근거 검토 중'}</span>
           </div>
           <p style={{ margin: '0 0 12px', fontSize: '12px', color: VR.sub, lineHeight: 1.5 }}>
-            등록된 원료·프로필을 바탕으로 계산한 참고 점수입니다.
+            {PUBLIC_SCORES_ENABLED ? '등록된 원료·프로필을 바탕으로 계산한 참고 점수입니다.' : '등록된 사실 정보와 회피원료 대조를 먼저 확인해 주세요.'}
           </p>
           {recommendations.status === 'loading' && <p role="status" style={{ fontSize: '13px', color: VR.sub }}>프로필에 맞는 제품을 찾고 있습니다.</p>}
           {recommendations.status === 'error' && (
