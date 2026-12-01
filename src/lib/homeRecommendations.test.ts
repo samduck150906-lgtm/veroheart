@@ -100,6 +100,22 @@ describe('qualified home recommendations', () => {
       .mockRejectedValueOnce(new Error('synthetic later-page failure'));
     await expect(loadHomeRecommendations(profile)).rejects.toThrow('synthetic later-page failure');
   });
+  it('ends loading on a hung page and does not request another page after expiry', async () => {
+    vi.useFakeTimers();
+    try {
+      let finishPage!: (page: { products: Product[]; nextOffset: number }) => void;
+      api.search.mockImplementationOnce(() => new Promise(resolve => { finishPage = resolve; }));
+      const result = expect(loadHomeRecommendations(profile)).rejects.toThrow('조회 시간이 초과');
+      await vi.advanceTimersByTimeAsync(12_000);
+      await result;
+      finishPage({ products: [food], nextOffset: 100 });
+      await Promise.resolve();
+      expect(api.search).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });
 
 // Dormant score-rendering mechanics remain tested with an explicitly enabled test policy.
