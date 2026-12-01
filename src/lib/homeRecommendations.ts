@@ -1,13 +1,14 @@
 import type { Product, UserPetProfile } from '../types';
 import { isRealPetProfile, resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import { searchProductsPage } from './supabase';
+import { PUBLIC_SCORES_ENABLED } from '../analysis/scorePublicationPolicy';
 
 export const HOME_RECOMMENDATION_MIN_SCORE = 90;
 const HOME_RECOMMENDATION_LIMIT = 3;
 const HOME_RECOMMENDATION_TIMEOUT_MS = 12_000;
 
 export function selectHomeRecommendations(products: Product[], profile: UserPetProfile) {
-  if (!isRealPetProfile(profile)) return [];
+  if (!PUBLIC_SCORES_ENABLED || !isRealPetProfile(profile)) return [];
   const species = profile.species === 'Cat' ? 'cat' : 'dog';
   return [...new Map(products.map((product) => [product.id, product])).values()]
     .filter((product) => !product.requiresVeterinaryGuidance &&
@@ -29,7 +30,7 @@ export async function loadHomeRecommendations(
   profile: UserPetProfile,
   isCancelled: () => boolean = () => false,
 ): Promise<HomeRecommendation[]> {
-  if (!isRealPetProfile(profile)) return [];
+  if (!PUBLIC_SCORES_ENABLED || !isRealPetProfile(profile)) return [];
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {

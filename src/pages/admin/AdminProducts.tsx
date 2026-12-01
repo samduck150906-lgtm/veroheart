@@ -295,7 +295,7 @@ const AdminProducts: React.FC = () => {
       main_category: mainCategoryNames.includes('사료') ? '사료' : mainCategoryNames[0],
       target_life_stage: [],
       product_health_concerns: [],
-      min_price: 0,
+      min_price: null,
       verification_status: 'pending',
       is_visible: true,
     });
@@ -332,7 +332,7 @@ const AdminProducts: React.FC = () => {
       const loaded = bundle.product as ProductForm;
       setCurrentProduct(loaded);
       setHealthConcernText((loaded.product_health_concerns ?? []).join(', '));
-      setPriceText(loaded.min_price ? String(loaded.min_price) : '');
+      setPriceText(loaded.min_price == null ? '' : String(loaded.min_price));
       if (bundle.nutrition) {
         const np = bundle.nutrition;
         const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -425,7 +425,7 @@ const AdminProducts: React.FC = () => {
         Number.isFinite(Number(currentProduct.kcal_per_100g)) && Number(currentProduct.kcal_per_100g) > 0
           ? Number(currentProduct.kcal_per_100g)
           : null,
-      min_price: Math.max(0, Number(priceText.replace(/[^0-9]/g, '') || 0)),
+      min_price: priceText.trim() === '' ? null : Math.max(0, Number(priceText.replace(/[^0-9]/g, ''))),
       target_life_stage: normalizeCommaValues(currentProduct.target_life_stage),
       product_health_concerns: normalizeCommaValues(healthConcernText),
     };
@@ -867,7 +867,7 @@ const AdminProducts: React.FC = () => {
                   <td>
                     <span className="admin-tag blue">{p.target_pet_type ? p.target_pet_type.toUpperCase() : '대상 미확인'}</span>
                     <div className="admin-item-sub" style={{ marginTop: 6 }}>
-                      {p.target_life_stage?.join(', ') || '전연령'}
+                      {p.target_life_stage?.join(', ') || '미지정'}
                     </div>
                   </td>
                   <td><strong>{(p.ingredientCount ?? 0).toLocaleString()}</strong>개</td>
@@ -911,7 +911,7 @@ const AdminProducts: React.FC = () => {
                     </button>
                   </td>
                   <td>
-                    <strong>₩{Number(p.min_price || 0).toLocaleString()}</strong>
+                    <strong>{p.min_price == null ? '미등록' : `₩${Number(p.min_price).toLocaleString()}`}</strong>
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div className="admin-actions">
@@ -1130,6 +1130,11 @@ const AdminProducts: React.FC = () => {
                 options={PET_TYPES}
                 onChange={(value) => setCurrentProduct({ ...currentProduct, target_pet_type: value })}
               />
+              <section aria-label="저장된 생애주기" className="admin-form-group">
+                <strong>생애주기</strong>
+                <p>{currentProduct.target_life_stage?.join(', ') || '미지정'}</p>
+                <p className="admin-hint">저장된 값을 표시합니다. 미지정은 전연령을 뜻하지 않습니다. 제품명으로 추정하거나 이 양식에서 임의로 채우지 않습니다.</p>
+              </section>
               {(!currentProduct.target_pet_type || productSpeciesConflict(currentProduct.name ?? '',currentProduct.target_pet_type)) && <p role="status" style={{ color: '#9a6700' }}>
                 {!currentProduct.target_pet_type ? '대상 동물은 자동 지정하지 않습니다. 공식 자료에서 확인한 뒤 선택해 주세요. 미확인 상태는 검수 대기로 저장할 수 있습니다.' : '제품명과 대상 동물의 표기가 충돌합니다. 제품명만으로 확정하지 말고 공식 자료를 대조해 주세요.'}
               </p>}

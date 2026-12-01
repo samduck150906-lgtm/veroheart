@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadLabelComparisons } from './labelComparisonRead';
 import { productAnalysisReadiness, analysisReadinessNotice } from '../analysis/analysisReadiness';
 import { publicLabelBinding } from '../analysis/labelCompleteness';
@@ -46,3 +46,6 @@ describe('public proof lookup, no production HTTP', () => {
    expect(selectHomeRecommendations([reviewed],profile)[0].verdict.score).toBe(oldVerdict.score);
  });
 });
+
+// Exercise the retained numeric mechanism; LaunchTrust tests the deployed hold flag.
+vi.mock('../analysis/scorePublicationPolicy', async original => ({ ...await original<typeof import('../analysis/scorePublicationPolicy')>(), PUBLIC_SCORES_ENABLED: true }));

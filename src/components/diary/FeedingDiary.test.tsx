@@ -127,7 +127,7 @@ describe('FeedingDiary', () => {
     const form = await screen.findByRole('dialog', { name: '섭취 기록 추가' });
     fireEvent.click(within(form).getByRole('button', { name: '기록 저장' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(h.create).toHaveBeenCalledWith('u1', expect.objectContaining({ feedingDate: '2026-10-27', amount: 30 }));
+    expect(h.create).toHaveBeenCalledWith('u1', expect.objectContaining({ feedingDate: '2026-10-27', amount: 30 }), expect.stringMatching(/^[0-9a-f-]{36}$/i));
     expect(view.container.textContent).toContain('10월 27일');
   });
 

@@ -13,6 +13,7 @@
  */
 import type { Product, UserPetProfile } from '../types';
 import { hasSupportedPetWeight } from '../utils/petWeight';
+import { adultDietScope, hasRepresentativeNutrients } from './nutritionAssessmentScope';
 import { inferProductType } from './adapter';
 import { allergyCautionMatches, allergyIngredientNames } from './allergyFamilyMatcher';
 import type { GuaranteedAnalysis } from './types';
@@ -84,7 +85,7 @@ export interface FeedAnalysis {
 }
 
 const DISCLAIMER =
-  '본 분석은 라벨 보장성분과 원재료명을 규칙으로 계산한 참고 정보입니다. 수의학적 진단을 대체하지 않으며, 건강 이상이 의심되면 수의사와 상담해 주세요.';
+  '등록된 원료명과 영양 수치의 참고 정보입니다. 제조사 분석값과 포장의 보장조건은 다를 수 있으므로 단위·유형·출처를 확인해 주세요. 수의학적 진단을 대체하지 않습니다.';
 
 /* ── 원재료명 키워드 사전 (정규화 후 부분일치) ────────────────── */
 const ANIMAL_PROTEIN = [
@@ -198,7 +199,8 @@ export function analyzeFeed(product: Product, profile: UserPetProfile): FeedAnal
       measured: measuredKcal,
     } : null;
 
-    if (productType === 'complete' && canEvaluateProteinFat && !growthOrReproduction) {
+    if (productType === 'complete' && canEvaluateProteinFat && !growthOrReproduction && adultDietScope(product)
+        && hasRepresentativeNutrients(product, ['crude_protein', 'crude_fat', 'moisture'])) {
       const res = validateAAFCO(ga, species);
       aafco = { evaluated: true, passed: res.passed, details: res.details, label: aafco.label };
     }
@@ -207,7 +209,7 @@ export function analyzeFeed(product: Product, profile: UserPetProfile): FeedAnal
     const phosphorusPct = toPercent(ga.phosphorus);
     caP = {
       ratio: calciumPct > 0 && phosphorusPct > 0 ? calciumPct / phosphorusPct : null,
-      note: checkCalciumPhosphorusRatio(ga),
+      note: adultDietScope(product) && hasRepresentativeNutrients(product, ['calcium', 'phosphorus']) ? checkCalciumPhosphorusRatio(ga) : null,
     };
   }
 
@@ -331,8 +333,9 @@ export function analyzeFeed(product: Product, profile: UserPetProfile): FeedAnal
     : allergyHits.length > 0 ? '회피해야 할 알레르기 원료가 있어 맞춤 급여량을 제공하지 않습니다. 해당 제품의 급여를 피하고 수의사와 상담해 주세요.'
     : iq.dangerCount > 0 ? '위험 등급 원료가 있어 맞춤 급여량을 제공하지 않습니다. 급여 전 수의사와 확인해 주세요.'
     : profile.weightKg != null && !hasSupportedPetWeight(profile.species, profile.weightKg) ? '저장된 몸무게의 단위와 수치를 확인해 주세요. 확인 전에는 급여량을 계산하지 않습니다.' : null;
-  if (hasSupportedPetWeight(profile.species, profile.weightKg) && !feedingBlockedReason && productType === 'complete' && !product.requiresVeterinaryGuidance
-      && calories && Number.isFinite(calories.per100g) && calories.per100g > 0) {
+  if (hasSupportedPetWeight(profile.species, profile.weightKg) && !feedingBlockedReason && adultDietScope(product) && analysisReadiness.status === 'ready' && productType === 'complete' && !product.requiresVeterinaryGuidance
+      && calories && (calories.measured || hasRepresentativeNutrients(product, ['crude_protein', 'crude_fat', 'crude_fiber', 'crude_ash', 'moisture']))
+      && Number.isFinite(calories.per100g) && calories.per100g > 0) {
     const measured = calories.measured;
     const kcalPer100g = calories.per100g;
     const rer = 70 * Math.pow(weightKg, 0.75);

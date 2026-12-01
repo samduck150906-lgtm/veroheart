@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { getProductByBarcode } from '../lib/supabase';
 import { normalizeBarcode } from '../lib/productIdentity';
 import { createBarcodeDetector, type BarcodeDetectorLike } from '../lib/barcodeDetector';

@@ -7,13 +7,13 @@ const base: Product = { id: 'food', name: '사료', brand: '브랜드', category
 describe('release nutrition evidence', () => {
   it('uses label kcal without requiring a guaranteed-analysis panel', () => {
     const result = analyzeFeed({ ...base, caloriesPer100g: 100 }, pet);
-    expect(result.feeding).toMatchObject({ kcalPer100g: 100, gramsPerDay: 374, measured: true });
+    expect(result.feeding).toBeNull(); // no established species/stage/ingredient scope
     expect(result.calories).toMatchObject({ per100g: 100, measured: true });
   });
   it('keeps inferred calories distinct from measured label energy', () => {
     const result = analyzeFeed({ ...base, guaranteedAnalysis: { crudeProtein: 30, crudeFat: 15, crudeFiber: 3, crudeAsh: 8, moisture: 10 } }, pet);
     expect(result.calories?.measured).toBe(false);
-    expect(result.feeding?.measured).toBe(false);
+    expect(result.feeding).toBeNull();
   });
   it('does not issue gram recommendations from an invented 380kcal default', () => {
     expect(analyzeFeed(base, pet).feeding).toBeNull();
@@ -30,13 +30,13 @@ describe('release nutrition evidence', () => {
     const result = analyzeFeed({ ...base, guaranteedAnalysis: { crudeProtein: 27, crudeFat: 10, moisture: 10 } }, pet);
     expect(result.macros).toBeNull();
     expect(result.macrosDMB).toMatchObject({ protein: 30, fiber: null, carb: null });
-    expect(result.aafco.evaluated).toBe(true);
+    expect(result.aafco.evaluated).toBe(false); // dry matter arithmetic does not establish assessment scope
     expect(analyzeFeed({ ...base, guaranteedAnalysis: { crudeProtein: 27, crudeFat: 10 } }, pet).aafco.evaluated).toBe(false);
   });
   it('distinguishes an explicitly observed zero from a missing nutrient', () => {
     const result = analyzeFeed({ ...base, guaranteedAnalysis: { crudeProtein: 0, crudeFat: 0, moisture: 10 } }, pet);
     expect(result.hasNutritionData).toBe(true);
-    expect(result.aafco.evaluated).toBe(true);
+    expect(result.aafco.evaluated).toBe(false); // an observed zero is retained without assuming adult sole-diet use
     expect(result.aafco.passed).toBe(false);
   });
   it('does not recommend a general feeding amount for veterinary diets', () => {

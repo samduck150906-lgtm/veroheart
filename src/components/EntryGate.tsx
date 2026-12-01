@@ -11,7 +11,7 @@ type EntryGateProps = {
 
 /** 첫 진입 안내 — 프로토타입 gateBullets */
 const BULLETS = [
-  { n: '1', text: '펫 프로필 6단계 (1분)' },
+  { n: '1', text: '가입 없이 제품명 검색·정보 확인' },
   { n: '2', text: '바코드 스캔으로 성분 확인' },
   { n: '3', text: '급여일지로 변화 기록' },
 ];
@@ -47,7 +47,7 @@ export default function EntryGate({ onBrowse, onDismissForLogin }: EntryGateProp
           VERORO가 처음이신가요?
         </h2>
         <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: VR.muted, lineHeight: 1.55 }}>
-          반려동물 프로필을 등록하면 제품 성분을 우리 아이 기준으로 분석합니다.
+          제품마다 등록된 정보의 범위가 다릅니다. 먼저 제품 정보를 확인하고, 필요할 때 프로필을 등록해 회피원료를 대조하거나 기록을 남겨 주세요.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
@@ -77,7 +77,7 @@ export default function EntryGate({ onBrowse, onDismissForLogin }: EntryGateProp
             navigate('/login', { state: { from: '/' } });
           }}
         >
-          프로필 만들고 시작하기
+          저장·기록을 위해 로그인하기
         </button>
         <button
           type="button"

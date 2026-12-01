@@ -15,7 +15,7 @@ const first: UserPetProfile = { ...DEFAULT_USER_PET_PROFILE, id: 'first', name: 
 const second: UserPetProfile = { ...first, id: 'second', name: '모찌', allergies: ['닭'], createdAt: '2025-02-01' };
 const cat: UserPetProfile = { ...first, id: 'cat', name: '나비', species: 'Cat', createdAt: '2025-03-01' };
 const product: Product = reviewedLabelFixture({
-  id: 'food', name: '닭고기 사료', brand: '브랜드', category: 'food', targetPetType: 'dog',
+  id: 'food', name: '닭고기 사료', brand: '브랜드', category: 'food', targetPetType: 'dog', targetLifeStage: ['adult'],
   imageUrl: '', reviewsCount: 0, averageRating: 0, analysisStatus: 'ready',
   ingredients: [{ id: 'chicken', nameKo: '닭고기', nameEn: 'chicken', purpose: '', riskLevel: 'safe' }],
 });
@@ -122,3 +122,7 @@ describe('product detail pet switching', () => {
     expect(within(sheet).queryByText(/등록한 회피 성분과 직접 일치/)).toBeNull();
   });
 });
+
+// Dormant score-rendering mechanics remain tested with an explicitly enabled test policy.
+// LaunchTrust.test.tsx verifies that the production policy withholds these scores.
+vi.mock('../analysis/scorePublicationPolicy', async original => ({ ...await original<typeof import('../analysis/scorePublicationPolicy')>(), PUBLIC_SCORES_ENABLED: true }));

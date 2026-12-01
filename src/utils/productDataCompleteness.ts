@@ -12,15 +12,15 @@ export function describeIngredientAvailability(product: Product): { label: strin
   const readiness = productAnalysisReadiness(product);
   const { status } = readiness;
   const labelEvidencePending = readiness.reasonCodes.some(r => r.startsWith('label_') || r === 'multiple_current_labels');
+  if (status === 'blocked') return { label: '원료 표기 확인 필요', detail: `전성분 표기가 서로 달라 전체 점수를 계산하지 않았습니다. 원문 대조·특성 연결 수와 별개로 출처 충돌을 먼저 확인해야 합니다. ${analysisReadinessNotice(readiness)}` };
   if (product.confirmedLabelIngredientCount !== undefined && product.ingredientLabelEntries?.length) {
-    const notice = labelEvidencePending || status === 'blocked' ? ` ${analysisReadinessNotice(readiness)}` : '';
+    const notice = labelEvidencePending ? ` ${analysisReadinessNotice(readiness)}` : '';
     return { label:`확인된 원료 ${product.confirmedLabelIngredientCount}개`,
       detail:`표시 원료 ${product.ingredientLabelEntries.length}개 중 라벨 원문과 대조된 수입니다. 특성 연결 ${ingredientLabelCounts(product).traitsResolved}개${unknown ? `, 판정 근거 부족으로 점수 미반영 ${unknown}개` : ''}. 라벨 확인과 안전성 판단은 별개입니다.${notice}` };
   }
   if (labelEvidencePending) {
     return { label: known + unknown > 0 ? `원료 ${known + unknown}개 등록` : '원료 확인 필요', detail: analysisReadinessNotice(readiness) };
   }
-  if (status === 'blocked') return { label: '원료 표기 확인 필요', detail: '전성분 표기가 서로 달라 전체 점수를 계산하지 않았습니다. 아래 원료 목록을 확인해 주세요.' };
   if (status === 'unavailable' && known > 0 && unknown === 0) {
     return { label: `원료 ${known}개 등록`, detail: '등록된 원료는 아래에서 확인할 수 있습니다. 전성분 라벨 대조와 원료별 분석은 별도로 진행합니다.' };
   }
@@ -60,6 +60,7 @@ export function resolveProductCompleteness(product: Product): ProductDataComplet
 }
 
 export function describeProductCompleteness(product: Product): ProductCompletenessDisplay {
+  if (product.analysisStatus === 'blocked') return { level: 'partial', ...describeIngredientAvailability(product) };
   if (product.ingredientDataLoaded === false) return { level: 'minimal', ...describeIngredientAvailability(product) };
   if (product.unknownIngredientTerms?.length) return { level: 'partial', ...describeIngredientAvailability(product) };
   if (productAnalysisReadiness(product).reasonCodes.some(r => r.startsWith('label_') || r === 'multiple_current_labels')) return { level: 'partial', ...describeIngredientAvailability(product) };
@@ -76,7 +77,7 @@ export function describeProductCompleteness(product: Product): ProductCompletene
       return {
         level: 'minimal',
         label: '원료 정보가 아직 없습니다',
-        detail: '원료가 등록되면 우리 아이 기준으로 분석해 드립니다.',
+        detail: '제품의 원료 정보 보완이 먼저 필요합니다. 반려동물 등록만으로 분석이 가능해지지는 않습니다.',
       };
   }
 }

@@ -1,4 +1,5 @@
 import NativeAuthListener from './components/NativeAuthListener';
+import RouteMetadata from './components/RouteMetadata';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import StartupSplash from './components/StartupSplash';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
@@ -124,6 +125,7 @@ function Application() {
 
   return (
     <BrowserRouter>
+      <RouteMetadata />
       <NativeAuthListener />
       <Notification />
       <ErrorBoundary>

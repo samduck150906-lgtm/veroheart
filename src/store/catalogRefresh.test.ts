@@ -14,6 +14,19 @@ const product: Product = {
 beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); });
 
 describe('public catalog cache freshness', () => {
+  it('records successful reads, retains facts while refreshing and clears freshness on a failed or absent public read',async()=>{
+    vi.useFakeTimers();vi.setSystemTime(new Date('2026-11-28T15:30:00Z'));
+    try {
+      const {useStore}=await import('./useStore');api.detail.mockResolvedValueOnce(product);await useStore.getState().fetchProductDetail('p');
+      expect(useStore.getState().productDetailFetchedAt).toBe('2026-11-28T15:30:00.000Z');
+      let finish!:(p:Product)=>void;api.detail.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));const pending=useStore.getState().fetchProductDetail('p',true);
+      expect(useStore.getState().selectedProduct).toEqual(product);expect(useStore.getState().isLoadingDetail).toBe(true);
+      vi.setSystemTime(new Date('2026-11-28T15:31:00Z'));finish(product);await pending;expect(useStore.getState().productDetailFetchedAt).toBe('2026-11-28T15:31:00.000Z');
+      api.detail.mockRejectedValueOnce(new TypeError('network'));await useStore.getState().fetchProductDetail('p',true);
+      expect(useStore.getState().selectedProduct).toBeNull();expect(useStore.getState().productDetailFetchedAt).toBeNull();expect(useStore.getState().productDetailError).toContain('PRODUCT_NETWORK');
+      api.detail.mockResolvedValueOnce(null);await useStore.getState().fetchProductDetail('p');expect(useStore.getState().productDetailFetchedAt).toBeNull();
+    } finally {vi.useRealTimers();}
+  });
   it('retains guest history IDs for retry without showing unvalidated cached products', async () => {
     const { useStore } = await import('./useStore');
     useStore.setState({ userId: null, recentViews: [product] });

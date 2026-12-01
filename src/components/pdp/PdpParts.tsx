@@ -611,7 +611,7 @@ export function OfflineBanner({ online }: { online: boolean }) {
         fontSize: 13, fontWeight: 700, boxShadow: '0 8px 24px rgba(0,0,0,.28)',
       }}
     >
-      <WifiOff size={15} /> 오프라인 · 저장된 정보를 표시 중
+      <WifiOff size={15} /> 인터넷 연결을 확인해 주세요
     </div>
   );
 }

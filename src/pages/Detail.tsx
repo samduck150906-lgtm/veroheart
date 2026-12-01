@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { publicUrl } from '../lib/publicUrls';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getPublicOrigin, publicUrl } from '../lib/publicUrls';
+import { adultDietScope, isMilkProduct } from '../analysis/nutritionAssessmentScope';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -20,10 +21,11 @@ import {
   MessageSquare,
   Share2,
 } from 'lucide-react';
-import { Helmet } from 'react-helmet-async';
+import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { useStore } from '../store/useStore';
 import { DEFAULT_USER_PET_PROFILE, type Ingredient } from '../types';
 import PetCompatibilityPrompt from '../components/PetCompatibilityPrompt';
+import { SCORE_REVIEW_NOTICE } from '../analysis/scorePublicationPolicy';
 import FeedingLogForm from '../components/diary/FeedingLogForm';
 import { productTypeToFeedingType } from '../components/diary/feedingConstants';
 import { generateAnalysisReport } from '../utils/analysis';
@@ -92,6 +94,8 @@ export default function Detail() {
     selectedProduct: product,
     isLoadingProducts,
     productDetailError,
+    productDetailFetchedAt,
+    isLoadingDetail,
     fetchProductDetail,
     products,
     userId,
@@ -114,19 +118,26 @@ export default function Detail() {
   };
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [reviewLoadError, setReviewLoadError] = useState(false);
-  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRating, setReviewRating] = useState(0);
+  const reviewSubmitLock = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedIngredient, setSelectedIngredient] = useState<(Ingredient & { description?: string }) | null>(null);
   const [scrollY, setScrollY] = useState(0);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  const refreshInFlight = useRef(false);
+  const refreshCurrent = useCallback(() => {
+    if (!id || refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    void fetchProductDetail(id, true).finally(() => { refreshInFlight.current = false; });
+  }, [id, fetchProductDetail]);
 
   useEffect(() => {
-    const on = () => setOnline(true);
+    const on = () => { setOnline(true); refreshCurrent(); };
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
-  }, []);
+  }, [refreshCurrent]);
 
   useEffect(() => {
     if (id) {
@@ -164,11 +175,14 @@ export default function Detail() {
 
   const handleSubmitReview = async () => {
     if (!userId) { navigate('/login'); return; }
+    if (reviewSubmitLock.current || reviewRating < 1 || reviewRating > 5) return;
+    reviewSubmitLock.current = true;
     setIsSubmitting(true);
     try {
       const review = await createReview(userId, id!, reviewRating);
-      if (review) { setReviews(prev => [review, ...prev]); setReviewRating(5); }
-    } finally { setIsSubmitting(false); }
+      if (review) { setReviews(prev => [review, ...prev]); setReviewRating(0); }
+    } catch { notify.error('별점을 저장하지 못했습니다. 선택한 별점은 유지됩니다.'); }
+    finally { setIsSubmitting(false); reviewSubmitLock.current = false; }
   };
 
   const handleDeleteReview = async (reviewId: string) => {
@@ -223,9 +237,11 @@ export default function Detail() {
         emoji={online ? '🔍' : '📡'}
         title={productDetailError ? '제품 조회에 실패했습니다' : online ? '제품을 찾을 수 없습니다' : '오프라인 상태입니다'}
         desc={productDetailError || (online ? '주소가 변경되었거나 삭제된 제품일 수 있습니다.' : '연결이 복구되면 다시 불러옵니다.')}
-        actionLabel="홈으로 이동"
-        onAction={() => navigate('/')}
+        actionLabel="다시 불러오기"
+        onAction={() => id && void fetchProductDetail(id)}
       />
+      <Helmet><meta name="robots" content="noindex,follow" /></Helmet>
+      <Link to="/search" style={{ display: 'block', textAlign: 'center', padding: 16 }}>제품 검색으로 돌아가기</Link>
     </div>
   );
 
@@ -236,7 +252,7 @@ export default function Detail() {
   const brandLabel = productDisplay.brand;
   const metadata = buildProductMetadata(
     product,
-    typeof window !== 'undefined' ? window.location.origin : 'https://veroro-app.netlify.app',
+    getPublicOrigin(),
   );
   const completeness = describeProductCompleteness(product);
   const completenessPalette = getCompletenessPalette(completeness.level);
@@ -270,9 +286,9 @@ export default function Detail() {
           : '미표기';
   const glanceTiles: GlanceTileData[] = [
     breakdown.dangerCount > 0
-      ? { icon: <AlertTriangle size={18} />, label: '안전도', value: `위험 ${breakdown.dangerCount}개`, tone: 'danger' }
+      ? { icon: <AlertTriangle size={18} />, label: '원료 확인', value: `우선 확인 ${breakdown.dangerCount}개`, tone: 'caution' }
       : breakdown.cautionCount > 0
-        ? { icon: <AlertTriangle size={18} />, label: '안전도', value: `주의 ${breakdown.cautionCount}개`, tone: 'caution' }
+        ? { icon: <AlertTriangle size={18} />, label: '원료 확인', value: `함량·용도 확인 ${breakdown.cautionCount}개`, tone: 'caution' }
         : analysisStatus === 'partial'
           ? { icon: <AlertTriangle size={18} />, label: '안전도', value: '부분 분석', tone: 'caution' }
           : analysisStatus === 'blocked'
@@ -328,7 +344,9 @@ export default function Detail() {
     },
     {
       icon: <Check size={16} />,
-      text: !personalized
+      text: !analysisReady
+        ? analysisStatus === 'ready' ? `결론: ${SCORE_REVIEW_NOTICE}` : '결론: 제품 원료 정보가 부족하거나 충돌해 궁합 판정을 보류합니다. 반려동물을 등록해도 제품 정보 보완이 먼저 필요합니다.'
+        : !personalized
         ? '결론: 반려동물을 등록하면 제품 궁합을 확인할 수 있습니다.'
         : analysisReady
         ? nutrition.limited ? `결론: ${nutrition.notice}` : `결론: ${profile.name}의 현재 궁합 점수는 ${safetyScore}점입니다. ${safetyScore >= 75 ? '아래 근거와 정보 부족 항목을 함께 확인해 주세요.' : safetyScore >= 60 ? '급여 시 소량부터 확인해 주세요.' : '대체 상품을 함께 검토해 주세요.'}`
@@ -341,7 +359,7 @@ export default function Detail() {
   const expectedPet = profile.species === 'Cat' ? 'cat' : 'dog';
   const altPool = products
     .filter(p => p.id !== product.id && p.category === product.category && (!p.targetPetType || p.targetPetType === expectedPet || p.targetPetType === 'all'))
-    .filter(p => analysisReady && !p.requiresVeterinaryGuidance && resolveProductDisplayVerdict(p, profile).canShowScore)
+    .filter(p => analysisReady && !product.requiresVeterinaryGuidance && !p.requiresVeterinaryGuidance && resolveProductDisplayVerdict(p, profile).canShowScore)
     .map(p => ({ p, score: resolveProductDisplayVerdict(p, profile).score }));
   const altUsed = new Set<string>();
   const altCards: AltCardData[] = [];
@@ -410,10 +428,21 @@ export default function Detail() {
         <title>{metadata.title}</title>
         <meta name="description" content={metadata.description} />
         <link rel="canonical" href={metadata.canonicalUrl} />
+        <meta name="robots" content={hasIngredientData && product.analysisStatus === 'ready' ? 'index,follow' : 'noindex,follow'} />
         <script type="application/ld+json">{JSON.stringify(metadata.jsonLd)}</script>
       </Helmet>
 
       <OfflineBanner online={online} />
+      <section aria-label="제품 정보 조회 상태" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'var(--surface-alt)' }}>
+        <p style={{ flex: 1, margin: 0, fontSize: 11.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+          {productDetailFetchedAt && Number.isFinite(Date.parse(productDetailFetchedAt))
+            ? `마지막 성공 조회: ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(productDetailFetchedAt))} KST`
+            : '마지막 성공 조회 시각을 확인할 수 없습니다.'}
+          <br />이 시각 이후 변경 사항은 다시 조회해 확인해 주세요.
+        </p>
+        <button type="button" className="btn btn-outline" disabled={isLoadingDetail} onClick={refreshCurrent} style={{ fontSize: 11.5, padding: '9px 12px', flexShrink: 0 }}>{isLoadingDetail ? '다시 불러오는 중…' : '최신 정보 다시 불러오기'}</button>
+      </section>
+      <p role="note" style={{ padding: 14, borderRadius: 12, background: 'var(--vr-soft)', lineHeight: 1.6 }}>{SCORE_REVIEW_NOTICE} 원료 이름이나 개수만으로 제품 전체의 위해성을 판단하지 않습니다.</p>
       {analysisReady && <StickyScoreBar score={safetyScore} name={productDisplay.name} visible={showStickyScore} progress={scrollProgress} scopeLabel={nutrition.scopeLabel} />}
 
       {isLoggedIn && userId && pets.length > 1 && (
@@ -553,7 +582,7 @@ export default function Detail() {
 
       <GlanceGrid tiles={glanceTiles} />
       {analysisReady && personalized && <FitForPetCard key={profile.id} petName={profile.name} percent={safetyScore} chips={fitChips} reasons={breakdown.reasons} scopeLabel={nutrition.scopeLabel} />}
-      {!personalized && <div style={{ marginBottom: 16 }}><PetCompatibilityPrompt /></div>}
+      {!personalized && analysisStatus === 'ready' && <div style={{ marginBottom: 16 }}><PetCompatibilityPrompt /></div>}
       <div style={{ marginBottom: 16 }}>
         <HealthConcernEvidence presentation={concernPresentation} />
       </div>
@@ -622,7 +651,7 @@ export default function Detail() {
       )}
 
       {/* 일일 급여량 계산기 */}
-      {feed.productType === 'complete' ? <section className="card" style={{ marginBottom: '40px' }}>
+      {feed.productType === 'complete' && !isMilkProduct(product) ? <section className="card" style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '18px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-dark)' }}>
           <Dog size={22} color="var(--safe)" /> {personalized && !breakdown.speciesMismatch ? `${profile.name} 열량 기준 참고 급여량` : '열량 기준 참고 급여량 안내'}
         </h2>
@@ -650,9 +679,9 @@ export default function Detail() {
         ) : (
           <div>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {product.requiresVeterinaryGuidance ? '이 제품의 일반 급여량 계산은 제공하지 않습니다.' : profile.weightKg ? '제품 열량 정보가 부족해 급여량을 계산할 수 없습니다. 제품 포장의 급여 안내를 확인해 주세요.' : '몸무게와 제품 열량이 있으면 참고용 급여량을 계산할 수 있습니다.'}
+              {product.requiresVeterinaryGuidance ? '이 제품의 일반 급여량 계산은 제공하지 않습니다.' : !adultDietScope(product) ? '제품의 대상 종·생애주기·일반 주식 여부가 확인되지 않아 하루 급여량을 계산하지 않습니다. 실제 포장의 급여 안내를 확인해 주세요.' : profile.weightKg ? '제품 열량 정보가 부족해 급여량을 계산할 수 없습니다. 제품 포장의 급여 안내를 확인해 주세요.' : '몸무게와 제품 열량이 있으면 참고용 급여량을 계산할 수 있습니다.'}
             </p>
-            {!profile.weightKg && <button
+            {!profile.weightKg && adultDietScope(product) && <button
               className="btn btn-outline" 
               style={{ borderRadius: 'var(--border-radius-sm)', width: '100%' }}
               onClick={() => navigate('/profile')}
@@ -665,7 +694,7 @@ export default function Detail() {
 
       : <section className="card" style={{ marginBottom: 24 }}>
         <h2>제품 포장의 급여 안내를 확인해 주세요</h2>
-        <p>간식·영양제는 제조사가 안내한 g·개·정·스푼 등 급여 단위를 따릅니다. 완전사료용 하루 급여량이나 영양 충족 판정을 적용하지 않습니다.</p>
+        <p>{isMilkProduct(product) ? '분유는 제조사의 조유 비율과 성장기 급여 안내를 따릅니다. 일반 성체 주식의 점수·급여량 기준을 적용하지 않습니다.' : '간식·영양제는 제조사가 안내한 g·개·정·스푼 등 급여 단위를 따릅니다. 완전사료용 하루 급여량이나 영양 충족 판정을 적용하지 않습니다.'}</p>
       </section>}
 
       {/* Toss-style Ingredient Analysis */}
@@ -837,7 +866,7 @@ export default function Detail() {
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
             {userId ? (
-              <button onClick={handleSubmitReview} disabled={isSubmitting} style={{ padding: '12px 24px', background: 'var(--text-dark)', color: 'var(--bg-color)', borderRadius: '12px', fontWeight: 700, fontSize: '14px', border: 'none', cursor: 'pointer', opacity: isSubmitting ? 0.5 : 1 }}>
+              <button onClick={handleSubmitReview} disabled={isSubmitting || reviewRating === 0} style={{ padding: '12px 24px', background: 'var(--text-dark)', color: 'var(--bg-color)', borderRadius: '12px', fontWeight: 700, fontSize: '14px', border: 'none', cursor: 'pointer', opacity: isSubmitting || reviewRating === 0 ? 0.5 : 1 }}>
                 {isSubmitting ? '등록 중...' : '별점 등록'}
               </button>
             ) : (

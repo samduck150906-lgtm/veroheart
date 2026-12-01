@@ -7,7 +7,6 @@ import { getProductDisplayParts } from '../utils/productDisplay';
 import { gradePalette, VR } from '../lib/veroroDesign';
 import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
 import ProductVerificationBadge from './ProductVerificationBadge';
-import PetCompatibilityPrompt from './PetCompatibilityPrompt';
 
 interface ProductRowProps {
   product: Product;
@@ -103,7 +102,6 @@ export default function ProductRow({ product }: ProductRowProps) {
         </div>
         {canShowScore && nutrition.limited && <p style={{ margin: '6px 0 0', fontSize: 11.5, lineHeight: 1.5, color: VR.sub }}>{nutrition.notice}</p>}
         {!canShowScore && confirmedWarnings.length > 0 && <p role="note" style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--danger-strong)', overflowWrap: 'anywhere' }}>{confirmedWarnings.join(' · ')}</p>}
-        {!hasPetProfile && <div style={{ marginTop: 8 }}><PetCompatibilityPrompt compact /></div>}
       </div>
     </div>
   );

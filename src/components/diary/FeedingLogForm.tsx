@@ -1,4 +1,5 @@
 import ProductThumb from '../ProductThumb';
+import { measure } from '../../lib/measurement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, Check, FlaskConical, Camera, Trash2, PawPrint } from 'lucide-react';
@@ -83,6 +84,8 @@ export default function FeedingLogForm({
   /** 선택한 원본 파일 — 저장 시 Storage 업로드용(imageUrl은 미리보기/폴백) */
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const saveInFlight = useRef(false);
+  const saveRequest = useRef<{ fingerprint: string; id: string } | null>(null);
 
   // 제품 검색
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,6 +97,7 @@ export default function FeedingLogForm({
   // 시트가 열릴 때(또는 편집 대상/프리셋이 바뀔 때) 폼 상태 초기화
   useEffect(() => {
     if (!isOpen) return;
+    saveRequest.current = null;
     if (editingLog) {
       setPetId(editingLog.petId);
       setProductType(editingLog.productType);
@@ -249,7 +253,7 @@ export default function FeedingLogForm({
   };
 
   const handleSave = async () => {
-    if (!canSave || isSaving) return;
+    if (!canSave || isSaving || saveInFlight.current) return;
     if (!userId) {
       navigate('/login');
       return;
@@ -261,13 +265,17 @@ export default function FeedingLogForm({
     const amountMatch = amount.trim().match(/\d*\.?\d+/);
     const parsedAmount = amountMatch ? Number.parseFloat(amountMatch[0]) : NaN;
 
+    saveInFlight.current = true;
+    const fingerprint = JSON.stringify([petId, selectedProduct?.id, productType, customName, isCustomProduct, date, time, mealPeriod, amount, resolvedUnit, memo, preference, reaction, imageUrl]);
+    if (saveRequest.current?.fingerprint !== fingerprint) saveRequest.current = { fingerprint, id: crypto.randomUUID() };
+    const requestId = saveRequest.current.id;
     setIsSaving(true);
     let uploadedPath: string | null = null;
     try {
       // Store only private object paths; upload failure leaves the form editable.
       let savedImageUrl: string | null = imageUrl || null;
       if (photoFile) {
-        const uploaded = await uploadFeedingLogPhoto(userId, photoFile);
+        const uploaded = await uploadFeedingLogPhoto(userId, photoFile, requestId);
         if (!uploaded) { notify.error('사진 업로드에 실패했습니다. 다시 시도해 주세요.'); return; }
         uploadedPath = uploaded;
         savedImageUrl = uploaded;
@@ -292,16 +300,20 @@ export default function FeedingLogForm({
 
       const saved = editingLog
         ? await updateFeedingLog(editingLog.id, userId, input)
-        : await createFeedingLog(userId, input);
+        : await createFeedingLog(userId, input, requestId);
       if (saved) {
+        measure('diary_entry_saved', { source: 'diary', outcome: 'saved' }, requestId);
         uploadedPath = null;
         notify.success(isEditing ? '기록을 수정했습니다.' : '섭취 기록을 저장했습니다.');
         onSaved(saved);
         onClose();
       }
+    } catch {
+      notify.error('기록을 저장하지 못했습니다. 입력을 유지했습니다. 다시 저장해 주세요.');
     } finally {
-      if (uploadedPath) await removeUnattachedFeedingPhoto(userId, uploadedPath);
-      setIsSaving(false);
+      try { if (uploadedPath) await removeUnattachedFeedingPhoto(userId, uploadedPath); }
+      catch { notify.warning('임시 사진 정리를 다시 확인해야 합니다. 기록 입력은 유지됩니다.'); }
+      finally { setIsSaving(false); saveInFlight.current = false; }
     }
   };
 

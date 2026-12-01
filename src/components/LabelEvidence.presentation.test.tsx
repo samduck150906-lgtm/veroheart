@@ -30,7 +30,7 @@ describe('withheld full-label assessment retains confirmed warnings', () => {
     render(<FeedAnalysisCard product={product} profile={profile} />);
     expect(screen.getAllByText(LABEL_COMPARISON_NOTICE).length).toBeGreaterThan(0);
     expect(screen.queryByText(/참고 A등급/)).toBeNull();
-    expect(screen.getByText('분석 보류')).toBeTruthy();
+    expect(screen.getByText('점수 판정 보류')).toBeTruthy();
     expect(screen.getAllByText(/위험|알레르기|동물 종류/).length).toBeGreaterThan(0);
   });
 });
