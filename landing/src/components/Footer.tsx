@@ -52,6 +52,15 @@ export function Footer() {
             <p>
               고객센터 {COMPANY.phone} · {COMPANY.email}
             </p>
+            <p>
+              개발사{" "}
+              <a
+                href={COMPANY.website}
+                style={{ textDecoration: "underline", textUnderlineOffset: "2px" }}
+              >
+                {COMPANY.tradeName} · reumlab.com
+              </a>
+            </p>
             <p className="v3-partners-note">
               이 서비스에서 안내되는 일부 구매처 링크는 쿠팡 파트너스 활동의
               일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다.

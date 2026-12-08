@@ -59,6 +59,15 @@ function Footer() {
         <div style={{ fontSize: '8.5px', lineHeight: 1.4, color: 'var(--text-muted)' }}>
           © {COMPANY.tradeName}
         </div>
+        <div style={{ marginTop: '6px', fontSize: '10px' }}>
+          개발사{' '}
+          <a
+            href={COMPANY.website}
+            style={{ color: 'var(--text-dark)', textDecoration: 'underline', textUnderlineOffset: '2px' }}
+          >
+            {COMPANY.tradeName} · reumlab.com
+          </a>
+        </div>
       </div>
     </footer>
   );
