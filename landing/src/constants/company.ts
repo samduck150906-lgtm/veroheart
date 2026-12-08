@@ -4,6 +4,7 @@
  */
 export const COMPANY = {
   tradeName: "름랩(REUMLAB)",
+  website: "https://reumlab.com",
   representative: "성아름",
   bizRegNo: "793-12-03247",
   phone: "010-8111-9370",
