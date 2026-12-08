@@ -412,6 +412,23 @@ serve(async (req) => {
        * 별칭 반영·현재 라벨 갱신·영향 제품 재분석 enqueue는 DB 함수 한 트랜잭션에서
        * 처리해 중간 상태가 공개되지 않게 한다.
        */
+      case 'saveCanonicalAliasOnly': {
+        const canonicalId = requireUuid(body.canonicalIngredientId, '표준 원료 ID');
+        const aliasText = requireText(body.aliasText, '원료 표기', 300);
+        const reason = requireText(body.resolutionNote, '검수 메모', 1000);
+        const { data: inserted, error } = await db.rpc('admin_save_ingredient_alias_only', {
+          p_canonical_id: canonicalId,
+          p_alias: aliasText,
+          p_reason: reason,
+          p_actor: actor,
+        });
+        if (error?.code === '22023' || error?.code === '23505') {
+          throw new ValidationError('기존 원료와 동일한 표기인지 확인하거나 별칭 충돌을 해결해 주세요.');
+        }
+        if (error) throw error;
+        return json({ ok: true, inserted: inserted === true }, 200, cors);
+      }
+
       case 'resolveCanonicalTerm': {
         const reviewQueueId = requireUuid(body.reviewQueueId, '검수 항목 ID');
         const canonicalIngredientId = requireUuid(body.canonicalIngredientId, '표준 원료 ID');
