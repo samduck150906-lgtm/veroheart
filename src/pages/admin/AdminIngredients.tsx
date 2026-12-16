@@ -12,6 +12,7 @@ import {
   getIngredientUsage,
   saveIngredient,
   resolveCanonicalIngredientReview,
+  saveCanonicalAliasOnly,
   type AdminIngredient,
   type AdminIngredientInput,
   type CanonicalIngredientReviewCandidate,
@@ -202,6 +203,27 @@ const CanonicalEvidenceReview: React.FC = () => {
     setError('');
   };
 
+  const canSaveAlias = Boolean(selected && chosen && note.trim() && !collision);
+  const saveAlias = async () => {
+    if (!selected || !chosen || !canSaveAlias || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const result = await saveCanonicalAliasOnly({
+        canonicalIngredientId: chosen.id,
+        aliasText: selected.submittedText,
+        resolutionNote: note.trim(),
+      });
+      setResultText(result.inserted ? '동의어 저장 완료' : '기존 동의어와 일치합니다.');
+      setSelected(null);
+      await load();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : String(saveError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submit = async () => {
     if (!selected || !chosen || !engine || !canResolve || saving) return;
     setSaving(true);
@@ -307,6 +329,7 @@ const CanonicalEvidenceReview: React.FC = () => {
             {error && <div role="alert" className="admin-form-error">{error}</div>}
             <div className="admin-modal-footer">
               <button type="button" className="admin-btn-soft" onClick={() => setSelected(null)} disabled={saving}>취소</button>
+              <button type="button" onClick={saveAlias} disabled={!canSaveAlias || saving}>동의어만 저장</button>
               <button type="button" className="admin-btn-primary" onClick={submit} disabled={!canResolve || saving}>검수 반영</button>
             </div>
           </div>

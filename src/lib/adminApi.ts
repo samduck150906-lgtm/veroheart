@@ -1364,6 +1364,17 @@ export async function fetchCanonicalIngredientReview(): Promise<CanonicalIngredi
   };
 }
 
+export async function saveCanonicalAliasOnly(input: {
+  canonicalIngredientId: string;
+  aliasText: string;
+  resolutionNote: string;
+}): Promise<{ inserted: boolean }> {
+  return callAdminFunction<{ inserted: boolean }>(
+    'admin-ingredient-review',
+    { action: 'saveCanonicalAliasOnly', ...input },
+  );
+}
+
 export async function resolveCanonicalIngredientReview(input: {
   reviewQueueId: string;
   canonicalIngredientId: string;
