@@ -1,3 +1,4 @@
+import { hasConfirmedIngredientSources } from '../utils/ingredientLabelCounts';
 import { normalizeProductDisplayName } from '../utils/productDisplay';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -247,7 +248,8 @@ export default function AnalysisResult() {
   // Reuse the detail page's loaded/registered-evidence distinction without
   // promoting stored analysis readiness or changing score eligibility.
   const readinessStatus = display?.analysisReadiness.status ?? 'unavailable';
-  const readinessText = product && (readinessStatus === 'unavailable' ||
+  const sourceComplete = Boolean(product && readinessStatus !== 'blocked' && hasConfirmedIngredientSources(product));
+  const readinessText = sourceComplete ? '전체 표시 원료 확인 완료' : product && (readinessStatus === 'unavailable' ||
     (readinessStatus === 'ready' && product.ingredientDataLoaded === false))
     ? describeIngredientAvailability(product).detail
     : display ? analysisReadinessNotice(display.analysisReadiness) : analysisReadinessCopy(readinessStatus);
@@ -270,11 +272,11 @@ export default function AnalysisResult() {
       ? buildAllergyDisplayState(breakdown, profile.name || '우리 아이', {
           hasIngredientData: ingredients.length + (product?.unknownIngredientTerms?.length ?? 0) > 0,
           hasAllergyProfile: hasPetProfile,
-          analysisStatus: display?.analysisReadiness.status,
+          analysisStatus: sourceComplete ? 'ready' : display?.analysisReadiness.status,
           unknownIngredientTerms: product?.unknownIngredientTerms,
         })
       : null,
-    [breakdown, profile.name, ingredients.length, hasPetProfile, display, product],
+    [breakdown, profile.name, ingredients.length, hasPetProfile, display, product, sourceComplete],
   );
 
   // ── Phase 2 별칭 관찰(기본 OFF) ──

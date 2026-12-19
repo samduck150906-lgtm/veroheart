@@ -38,7 +38,7 @@ import { useShareLink } from '../hooks/useShareLink';
 import { MaterialCompositionDetails } from '../components/MaterialCompositionDetails';
 import { NutrientEvidenceDetails } from '../components/NutrientEvidenceDetails';
 import { IngredientLabelList, IngredientLabelSummary } from '../components/IngredientLabelList';
-import { ingredientLabelCounts } from '../utils/ingredientLabelCounts';
+import { ingredientLabelCounts, hasConfirmedIngredientSources } from '../utils/ingredientLabelCounts';
 import { TossCard } from '../components/TossUI';
 import { getReviews, createReview, deleteReview } from '../lib/supabase';
 import { notify } from '../store/useNotification';
@@ -261,11 +261,12 @@ export default function Detail() {
   const { breakdown, score: safetyScore, grade: displayGrade, analysisReadiness, canShowScore: analysisReady, nutrition } = resolveProductDisplayVerdict(product, profile);
   const hasIngredientData = (product.ingredients?.length ?? 0) + (product.unknownIngredientTerms?.length ?? 0) > 0;
   const analysisStatus = analysisReadiness.status;
+  const sourceComplete = analysisStatus !== 'blocked' && hasConfirmedIngredientSources(product);
   const allergyDisplay = buildAllergyDisplayState(breakdown, profile.name || '우리 아이', {
     hasIngredientData,
     // A saved pet with an empty allergy list explicitly means "none".
     hasAllergyProfile: personalized,
-    analysisStatus,
+    analysisStatus: sourceComplete ? 'ready' : analysisStatus,
     unknownIngredientTerms: product.unknownIngredientTerms,
   });
   const concernPresentation = personalized
@@ -330,7 +331,9 @@ export default function Detail() {
       icon: <ShieldCheck size={16} />,
       text: analysisReady
         ? `안전성: ${breakdown.dangerCount === 0 ? '현재 등록 원료에서 위험 성분 미확인' : `위험 성분 ${breakdown.dangerCount}개`}${breakdown.cautionCount ? `, 주의 ${breakdown.cautionCount}개` : ''} — ${nutrition.scopeLabel} ${displayGrade}등급입니다.`
-        : analysisStatus === 'partial'
+        : sourceComplete
+          ? `안전성: 확인된 원료 ${product.ingredients.length}개 중 주의 ${breakdown.cautionCount}개, 위험 ${breakdown.dangerCount}개입니다. 원료별 분류를 제공합니다.`
+          : analysisStatus === 'partial'
           ? '안전성: 확인되지 않은 원료가 있어 부분 분석만 제공합니다.'
           : analysisStatus === 'blocked'
             ? '안전성: 원료 정보가 서로 달라 확인이 필요합니다.'
@@ -343,7 +346,7 @@ export default function Detail() {
     {
       icon: <Check size={16} />,
       text: !analysisReady
-        ? analysisStatus === 'ready' ? `결론: ${SCORE_REVIEW_NOTICE}` : '결론: 제품 원료 정보가 부족하거나 충돌해 궁합 판정을 보류합니다. 반려동물을 등록해도 제품 정보 보완이 먼저 필요합니다.'
+        ? analysisStatus === 'ready' || sourceComplete ? `결론: ${SCORE_REVIEW_NOTICE}` : '결론: 제품 원료 정보가 부족하거나 충돌해 궁합 판정을 보류합니다. 반려동물을 등록해도 제품 정보 보완이 먼저 필요합니다.'
         : !personalized
         ? '결론: 반려동물을 등록하면 제품 궁합을 확인할 수 있습니다.'
         : analysisReady

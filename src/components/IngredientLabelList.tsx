@@ -5,7 +5,7 @@ import { assessIngredient } from '../analysis/ingredientAssessment';
 import { IngredientCard } from './pdp/PdpParts';
 import { materialTraitLabel } from '../analysis/materialComposition';
 import { MaterialCompositionDetails } from './MaterialCompositionDetails';
-import { ingredientLabelCounts } from '../utils/ingredientLabelCounts';
+import { ingredientLabelCounts, hasConfirmedIngredientSources } from '../utils/ingredientLabelCounts';
 
 export function IngredientLabelSummary({product}:{product:Product}) {
   const counts=ingredientLabelCounts(product);
@@ -24,8 +24,7 @@ export function IngredientLabelList({ product, profile, onOpen }: { product: Pro
       rawName,sourceVerified:false,traitResolved:false,ingredient:null})),
   ];
   const readiness = productAnalysisReadiness(product);
-  const counts = ingredientLabelCounts(product);
-  const sourceComplete = counts.declared > 0 && counts.sourceConfirmed === counts.declared && counts.traitsResolved === counts.declared && entries.every(entry => entry.ingredient && entry.traitResolved);
+  const sourceComplete = hasConfirmedIngredientSources(product);
   return <div><p role="status">{readiness.status === 'ready' ? '전체 라벨 대조 완료' : sourceComplete && readiness.status !== 'blocked' ? '전체 표시 원료 확인 완료' : analysisReadinessNotice(readiness)}</p>{entries.map(entry => {
     const ingredient=entry.ingredient;
     if (!entry.traitResolved) return null;

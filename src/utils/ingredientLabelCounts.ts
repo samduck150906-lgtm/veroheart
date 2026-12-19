@@ -7,3 +7,9 @@ export function ingredientLabelCounts(product: Product) {
     traitsResolved: product.ingredientLabelEntries?.filter(entry=>entry.traitResolved).length ?? product.ingredients.length,
   };
 }
+
+export function hasConfirmedIngredientSources(product: Product): boolean {
+  const counts = ingredientLabelCounts(product);
+  return product.analysisStatus === 'ready' && counts.declared > 0 && counts.sourceConfirmed === counts.declared &&
+    counts.traitsResolved === counts.declared && product.ingredients.length === counts.declared && !product.unknownIngredientTerms?.length;
+}
