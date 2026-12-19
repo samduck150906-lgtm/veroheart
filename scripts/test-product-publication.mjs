@@ -75,6 +75,8 @@ export async function assertProductPublication(db) {
           }
           assert.deepEqual(await allIds('SELECT label_set_id AS product_id FROM public.product_ingredient_label_items WHERE label_set_id = ANY($1::UUID[])'), expected, `${context}/${role}: direct label items`);
           assert.deepEqual(await allIds('SELECT id AS product_id FROM public.products_with_compatibility WHERE id = ANY($1::UUID[])'), expected, `${context}/${role}: compatibility view`);
+          const receipts = await db.query('SELECT public.get_public_label_comparison($1::UUID[]) AS receipts', [ids]);
+          assert.deepEqual(receipts.rows[0].receipts.map(receipt => receipt.productId).sort(), expected, `${context}/${role}: label comparison RPC`);
         } finally { await db.exec('RESET ROLE'); }
       }
     };
