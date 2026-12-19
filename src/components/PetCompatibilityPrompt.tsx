@@ -20,7 +20,7 @@ export default function PetCompatibilityPrompt({ compact = false }: { compact?: 
         wordBreak: 'keep-all',
       }}
     >
-      {isLoggedIn ? '우리 아이를 등록하고 회피원료를 대조해 주세요.' : '저장·회피원료 대조를 위해 로그인하기'}
+      {isLoggedIn ? '우리 아이 등록하고 궁합 확인하기' : '우리 아이와 궁합 확인하기'}
     </button>
   );
 }

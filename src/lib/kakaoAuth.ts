@@ -27,9 +27,9 @@ export const KAKAO_REDIRECT_PATH = '/auth/callback';
  * 키가 준비되어 Supabase 에서 제공자를 켠 뒤에만 true 로 바꾼다.
  */
 export function isKakaoLoginEnabled(): boolean {
-  // Native social login remains off until an equivalent privacy-preserving provider
-  // (e.g. Sign in with Apple) is implemented and reviewed for App Store rule 4.8.
-  return !Capacitor.isNativePlatform() && isSupabaseConfigured && import.meta.env.VITE_KAKAO_LOGIN_ENABLED === 'true';
+  // iOS keeps the email option until an equivalent privacy-preserving social
+  // provider is implemented. Android uses the existing native OAuth callback.
+  return Capacitor.getPlatform() !== 'ios' && isSupabaseConfigured && import.meta.env.VITE_KAKAO_LOGIN_ENABLED === 'true';
 }
 
 export type KakaoSignInFailureReason =

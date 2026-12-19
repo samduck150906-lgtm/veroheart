@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { productPathFromNativeLink } from '../lib/publicUrls';
 import { readAuthCallback, toNativeCallbackUrl } from '../lib/nativeAuth';
 
 /** Mount once under BrowserRouter; handles both a running app and a cold launch. */
@@ -16,7 +17,10 @@ export default function NativeAuthListener() {
     let disposed = false;
     const seen = consumed.current;
     const receive = (raw: string) => {
-      if (disposed || seen.has(raw) || !readAuthCallback(raw)) return;
+      if (disposed || seen.has(raw)) return;
+      const productPath = productPathFromNativeLink(raw);
+      if (productPath) { seen.add(raw); navigate(productPath); return; }
+      if (!readAuthCallback(raw)) return;
       const callback = toNativeCallbackUrl(raw);
       if (!callback) return;
       seen.add(raw);

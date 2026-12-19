@@ -36,13 +36,6 @@ function Footer() {
           >
             개인정보처리방침
           </Link>
-          <span style={{ color: 'var(--line)' }}>|</span>
-          <Link
-            to="/refund"
-            style={{ fontSize: '10px', color: 'var(--text-dark)', textDecoration: 'none', fontWeight: 600 }}
-          >
-            취소 및 환불 안내
-          </Link>
         </div>
 
         <div

@@ -92,3 +92,7 @@ describe('getProductDisplayParts', () => {
 it.each(['강아지', '고양이', 'NEW', '영국1위'])('hides a generic source label instead of presenting it as brand: %s', brand => {
  expect(resolveBrandLabel({name: '연어 간식', brand})).toBe('');
 });
+
+it.each(['2g 30입', '2g×30입', '(2 g x 30입)', '30 정', '12ml 5봉', '2㎏ 3통'])('removes package-only suffix %s from public names', suffix => {
+  expect(normalizeProductDisplayName({ name: `고양이 사료 참치 ${suffix}` })).toBe('고양이 사료 참치');
+});

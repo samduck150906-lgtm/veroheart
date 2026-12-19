@@ -71,14 +71,14 @@ export function SiteHeader() {
         </nav>
         <div className="v3-header-actions">
           <Link
-            href="/#waitlist"
+            href="https://veroro-app.netlify.app/"
             className="v3-header-cta"
             onClick={() => {
               setOpen(false);
               trackEvent("hero_waitlist_click", { from: "header" });
             }}
           >
-            출시 알림 받기 <ArrowRightIcon />
+            웹에서 베로로 시작하기 <ArrowRightIcon />
           </Link>
           <button
             ref={menuButton}
@@ -131,14 +131,14 @@ export function SiteHeader() {
               </a>
             ))}
             <Link
-              href="/#waitlist"
+              href="https://veroro-app.netlify.app/"
               className="v3-mobile-signup"
               onClick={() => {
                 setOpen(false);
                 trackEvent("hero_waitlist_click", { from: "mobile_menu" });
               }}
             >
-              출시 알림 받기 <ArrowRightIcon />
+              웹에서 베로로 시작하기 <ArrowRightIcon />
             </Link>
           </nav>
         </div>

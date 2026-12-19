@@ -34,13 +34,13 @@ export function Hero() {
           </p>
           <div className="v3-hero-actions">
             <a
-              href="#waitlist"
+              href="https://veroro-app.netlify.app/"
               className="v3-button v3-button-yellow"
               onClick={() =>
                 trackEvent("hero_waitlist_click", { from: "hero_primary" })
               }
             >
-              출시 알림 받기 <ArrowRightIcon />
+              웹에서 베로로 시작하기 <ArrowRightIcon />
             </a>
             <a
               href="#features"

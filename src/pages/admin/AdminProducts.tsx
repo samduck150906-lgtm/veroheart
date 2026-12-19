@@ -45,6 +45,7 @@ interface ProductForm {
   kcal_per_100g?: number;
   verification_status?: 'pending' | 'reviewed' | 'verified' | null;
   is_visible?: boolean;
+  catalog_source_note?: string | null;
   /** 판매처 링크 — 판매가 확인의 근거이므로 필수로 받는다. */
   coupang_link?: string;
   /** 링크에서 뽑은 쿠팡 productId. 판매가 동기화가 이 값으로 제품을 찾는다. */
@@ -1116,13 +1117,19 @@ const AdminProducts: React.FC = () => {
                 <span>
                   <strong>사용자 앱 노출 설정</strong>
                   <small id="pf-visibility-help">
-                    검수 대기·검수 상태 미지정 제품은 켜도 앱 비공개입니다.
+                    검수 대기·검수 상태 미지정·원료 충돌 또는 비노출 원료가 있는 제품은 켜도 앱 비공개입니다.
                     검토됨 또는 검수 완료 제품만 공개 대상이며, “검수 완료 제품만 노출” 시스템 설정을 켜면 검토됨 제품도 숨겨집니다.
                     끄면 검색·목록·바코드·상세 화면에서 숨겨집니다.
                   </small>
                   <small id="pf-publication-status">{productPublicationNote(currentProduct)}</small>
                 </span>
               </label>
+              <div className="admin-form-group admin-form-span-2">
+                <label htmlFor="pf-source-note">제품 상세 안내 (제조사 공개 정보)</label>
+                <textarea id="pf-source-note" rows={4} maxLength={2000} value={currentProduct.catalog_source_note ?? ''}
+                  onChange={event => setCurrentProduct({ ...currentProduct, catalog_source_note: event.target.value })} placeholder="공식 자료로 확인한 제품 설명과 급여 안내" />
+                <p className="admin-hint">사용자 상세 하단에 표시됩니다. 제조사 원문을 확인한 사실만 작성해 주세요.</p>
+              </div>
               <SelectField
                 id="pf-pet-type"
                 label="타겟 반려동물"

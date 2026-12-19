@@ -1,3 +1,4 @@
+import { normalizeProductDisplayName } from '../utils/productDisplay';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { PageMetadata as Helmet } from '../components/RouteMetadata';
@@ -397,17 +398,17 @@ export default function AnalysisResult() {
   return (
     <div style={{ padding: '0 0 120px' }}>
       <Helmet>
-        <title>{`${product.name} 성분 분석 결과 | 베로로`}</title>
-        <meta name="description" content={canShowScore && display ? `${product.name} 성분 분석 결과 — ${display.grade}등급` : `${product.name} — ${readinessText}`} />
+        <title>{`${normalizeProductDisplayName(product)} 성분 분석 결과 | 베로로`}</title>
+        <meta name="description" content={canShowScore && display ? `${normalizeProductDisplayName(product)} 성분 분석 결과 — ${display.grade}등급` : `${normalizeProductDisplayName(product)} — ${readinessText}`} />
       </Helmet>
 
       <style>{`@keyframes veroFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }`}</style>
 
       {canShowScore && display ? (
-        <ReportHero score={display.score} grade={display.grade} productName={product.name} headline={report?.summary || feedAnalysis?.summary || display.nutrition.detail} scopeLabel={display.nutrition.scopeLabel} />
+        <ReportHero score={display.score} grade={display.grade} productName={normalizeProductDisplayName(product)} headline={report?.summary || feedAnalysis?.summary || display.nutrition.detail} scopeLabel={display.nutrition.scopeLabel} />
       ) : (
         <section role="status" style={{ background: 'var(--secondary)', padding: 24, borderRadius: 16 }}>
-          <h1 style={{ fontSize: 20 }}>{product.name}</h1>
+          <h1 style={{ fontSize: 20 }}>{normalizeProductDisplayName(product)}</h1>
           <p>{readinessText}</p>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{PUBLIC_SCORES_ENABLED ? '현재 원료 정보로는 종합 점수·등급과 건강 적합성을 판정할 수 없습니다.' : SCORE_REVIEW_NOTICE}</p>
         </section>

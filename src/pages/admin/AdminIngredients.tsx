@@ -134,6 +134,7 @@ type FormState = AdminIngredientInput & { id?: string };
 
 const EMPTY_FORM: FormState = {
   name_ko: '',
+  is_visible: true,
   name_en: '',
   risk_level: 'safe',
   description: '',
@@ -441,6 +442,7 @@ const AdminIngredients: React.FC = () => {
     setForm({
       id: ingredient.id,
       name_ko: ingredient.name_ko,
+      is_visible: ingredient.is_visible !== false,
       name_en: ingredient.name_en ?? '',
       risk_level: ingredient.risk_level,
       description: ingredient.description ?? '',
@@ -491,6 +493,7 @@ const AdminIngredients: React.FC = () => {
       await saveIngredient({
         id: form.id,
         name_ko: form.name_ko.trim(),
+        is_visible: form.is_visible !== false,
         name_en: (form.name_en ?? '').trim() || null,
         risk_level: form.risk_level,
         description: (form.description ?? '').trim() || null,
@@ -786,7 +789,7 @@ const AdminIngredients: React.FC = () => {
               visibleIngredients.map((ingredient) => (
                 <tr key={ingredient.id}>
                   <td>
-                    <div className="admin-item-main">{ingredient.name_ko}</div>
+                    <div className="admin-item-main">{ingredient.name_ko}{ingredient.is_visible === false && <span className="admin-tag"> 앱 숨김</span>}</div>
                     <div className="admin-item-sub">{ingredient.name_en || '-'}</div>
                   </td>
                   <td>
@@ -879,6 +882,10 @@ const AdminIngredients: React.FC = () => {
                 />
               </div>
 
+              <label className="admin-visibility-field admin-form-span-2">
+                <input type="checkbox" checked={form.is_visible !== false} onChange={event => setForm({ ...form, is_visible: event.target.checked })} />
+                <span><strong>앱 원료 노출</strong><small>끄면 이 원료가 포함된 제품도 숨깁니다. 전성분이나 위험 안내가 일부만 표시되는 것을 방지합니다.</small></span>
+              </label>
               <div className="admin-form-group admin-form-span-2">
                 <span className="admin-form-legend">위험도 레벨*</span>
                 <div className="admin-risk-row" role="radiogroup" aria-label="위험도 레벨">

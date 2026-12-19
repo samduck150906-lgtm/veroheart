@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getCurrentUser, getUserProfile, manageAccount } from '../lib/supabase';
+import { getCurrentUser, getUserProfile } from '../lib/supabase';
 import { useStore } from '../store/useStore';
 import { TossButton, TossCard, TossSectionTitle } from './TossUI';
 
@@ -30,8 +30,7 @@ export default function AccountSettings() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [busy, setBusy] = useState<'cleanup' | 'logout' | null>(null);
-  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState<'logout' | null>(null);
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
@@ -66,23 +65,15 @@ export default function AccountSettings() {
     : account?.app_metadata.provider ? [account.app_metadata.provider] : [];
   const canResetPassword = Boolean(account?.email && providers.includes('email'));
 
-  const runAction = async (action: 'cleanup' | 'logout') => {
+  const runAction = async (action: 'logout') => {
     if (busy) return;
     setBusy(action);
-    setMessage('');
     setActionError('');
     try {
-      if (action === 'cleanup') {
-        await manageAccount('cleanup-photos');
-        setMessage('삭제 대기 사진 정리를 완료했습니다.');
-      } else {
-        await logout();
-        navigate('/');
-      }
+      await logout();
+      navigate('/');
     } catch {
-      setActionError(action === 'cleanup'
-          ? '사진 정리를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.'
-          : '로그아웃하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
+      setActionError('로그아웃하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
     } finally {
       setBusy(null);
     }
@@ -110,20 +101,12 @@ export default function AccountSettings() {
     </TossCard>
 
     <TossCard style={{ padding: 20 }}>
-      <TossSectionTitle title="데이터 관리" subtitle="사진 정리와 계정 삭제를 관리합니다." />
-      <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)' }}>기록에서 삭제한 사진의 정리가 끝나지 않았다면 다시 시도할 수 있습니다.</p>
-      <TossButton variant="outline" disabled={busy !== null} onClick={() => void runAction('cleanup')}>{busy === 'cleanup' ? '사진을 정리하는 중…' : '삭제 대기 사진 정리 다시 시도'}</TossButton>
-      <Link to="/account/delete" style={{ ...settingsLinkStyle, marginTop: 10, color: 'var(--danger-strong)' }}>계정 및 데이터 삭제 <ChevronRight size={17} /></Link>
-    </TossCard>
-
-    <TossCard style={{ padding: 20 }}>
       <TossSectionTitle title="서비스 안내" />
       <Link to="/terms" style={settingsLinkStyle}>이용약관 <ChevronRight size={17} /></Link>
       <Link to="/privacy" style={settingsLinkStyle}>개인정보 처리방침 <ChevronRight size={17} /></Link>
-      <Link to="/refund" style={settingsLinkStyle}>환불 정책 <ChevronRight size={17} /></Link>
+      <Link to="/account/delete" style={{ ...settingsLinkStyle, color: 'var(--danger-strong)' }}>계정 및 데이터 삭제 <ChevronRight size={17} /></Link>
     </TossCard>
 
-    {message && <p role="status" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{message}</p>}
     {actionError && <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--danger-strong)' }}>{actionError}</p>}
     <TossButton variant="outline" disabled={busy !== null} onClick={() => void runAction('logout')}><LogOut size={16} /> {busy === 'logout' ? '로그아웃 중…' : '로그아웃'}</TossButton>
   </div>;

@@ -30,7 +30,7 @@ describe('public app language and actions', () => {
   it('removes comparison from product browsing', () => {
     render(<MemoryRouter><ProductRow product={rawProduct} /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: /비교/ })).toBeNull();
-    expect(screen.getByRole('button', { name: '찜' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '찜하기' })).toBeTruthy();
   });
   it('does not call a raw ingredient list missing or expose implementation jargon', () => {
     const { container } = render(<FeedAnalysisCard product={rawProduct} profile={DEFAULT_USER_PET_PROFILE} />);

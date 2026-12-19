@@ -509,6 +509,7 @@ export async function findProductIdsByIngredientName(
   const { data: ingredientRows, error: ingredientError } = await supabase
     .from('ingredients')
     .select('id')
+    .eq('is_visible', true)
     .or(`name_ko.ilike.${pattern},name_en.ilike.${pattern}`)
     .limit(50);
 
@@ -751,7 +752,7 @@ export async function searchProducts(
 // Ingredients
 export async function getAllIngredients() {
   if (!isSupabaseConfigured) return [];
-  const { data } = await supabase.from('ingredients').select('id, name_ko, risk_level').order('name_ko');
+  const { data } = await supabase.from('ingredients').select('id, name_ko, risk_level').eq('is_visible', true).order('name_ko');
   return data || [];
 }
 
@@ -1031,7 +1032,7 @@ export async function searchDiaryProducts(
     if (productType) builder = builder.eq('product_type', productType);
     if (q) {
       const pattern = toOrIlikePattern(q);
-      builder = builder.or(`name.ilike.${pattern},brand_name.ilike.${pattern}`);
+      builder = builder.or(`name.ilike.${pattern},display_name.ilike.${pattern},brand_name.ilike.${pattern}`);
     }
     if (withVisibilityFilter) builder = builder.eq('is_visible', true).in('verification_status', publicProductReviewStatuses());
     return builder.limit(30);

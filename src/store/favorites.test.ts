@@ -72,6 +72,19 @@ describe('찜 낙관적 갱신', () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
+  it('prevents duplicate writes when list and detail hearts are clicked during one request', async () => {
+    useStore.setState({ userId: 'u1' });
+    let finish!: (result: boolean) => void;
+    addFavorite.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    const first = useStore.getState().toggleFavorite('prod-1');
+    await useStore.getState().toggleFavorite('prod-1');
+    expect(removeFavorite).not.toHaveBeenCalled();
+    expect(addFavorite).toHaveBeenCalledOnce();
+    finish(true);
+    await first;
+    expect(useStore.getState().favorites).toEqual(['prod-1']);
+  });
+
   it('서버 저장에 실패하면 낙관적 추가를 되돌린다', async () => {
     useStore.setState({ userId: 'u1' });
     addFavorite.mockResolvedValue(false);

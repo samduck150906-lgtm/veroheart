@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   LayoutList,
   LogOut,
-  Mail,
   Menu,
   NotebookPen,
   Settings,
@@ -37,7 +36,6 @@ const MENU_DESCRIPTIONS: Record<string, string> = {
   '/admin/diary': '보호자의 급여 기록을 조회하고 사유를 남겨 정정합니다.',
   '/admin/reviews': '회원 별점을 조회하고 사유를 남겨 숨기거나 복구합니다.',
   '/admin/audit': '관리자 처리 담당자와 변경 전후 내용·사유를 확인합니다.',
-  '/admin/waitlist': '출시 알림을 신청한 사전 등록자 명단입니다.',
   '/admin/trash': '삭제한 제품·성분을 되살릴 수 있는 안전망입니다. 영구 삭제 전까지 보관됩니다.',
   '/admin/settings': '점검 모드·가입 허용 등 앱 전체에 적용되는 스위치입니다.',
 };
@@ -49,19 +47,17 @@ const AdminLayout: React.FC = () => {
   const menuItems = useMemo(
     () => [
       { path: '/admin', icon: <LayoutDashboard size={18} />, label: '대시보드' },
+      { path: '/admin/users', icon: <Users size={18} />, label: '회원 관리' },
       { path: '/admin/products', icon: <ShoppingBag size={18} />, label: '제품 관리' },
+      { path: '/admin/ingredients', icon: <FlaskConical size={18} />, label: '성분 관리' },
       { path: '/admin/categories', icon: <LayoutList size={18} />, label: '카테고리 관리' },
       { path: '/admin/price-approvals', icon: <Tag size={18} />, label: '판매가 승인' },
       { path: '/admin/product-requests', icon: <Inbox size={18} />, label: '제품 등록 요청' },
       { path: '/admin/scan-submissions', icon: <ScanSearch size={18} />, label: '스캔 검토' },
-      // 미매칭 성분은 성분 사전 안의 탭으로 옮겼다(같은 사전을 두 곳에서 관리하지 않는다).
-      { path: '/admin/ingredients', icon: <FlaskConical size={18} />, label: '성분 관리' },
       { path: '/admin/data-quality', icon: <DatabaseZap size={18} />, label: '데이터 품질' },
-      { path: '/admin/users', icon: <Users size={18} />, label: '회원 관리' },
       { path: '/admin/diary', icon: <NotebookPen size={18} />, label: '식이 다이어리' },
       { path: '/admin/reviews', icon: <Inbox size={18} />, label: '별점 관리' },
       { path: '/admin/audit', icon: <LayoutList size={18} />, label: '관리자 변경 이력' },
-      { path: '/admin/waitlist', icon: <Mail size={18} />, label: '대기자 명단' },
       { path: '/admin/trash', icon: <Trash2 size={18} />, label: '휴지통' },
       { path: '/admin/settings', icon: <Settings size={18} />, label: '시스템 설정' },
     ],
@@ -112,7 +108,7 @@ const AdminLayout: React.FC = () => {
         </div>
 
         <nav className="admin-nav">
-          {menuItems.map((item) => {
+          {menuItems.slice(0, 4).map((item) => {
             const active = item.path === '/admin'
               ? location.pathname === '/admin'
               : location.pathname.startsWith(item.path);
@@ -123,6 +119,12 @@ const AdminLayout: React.FC = () => {
               </Link>
             );
           })}
+          <details open={menuItems.slice(4).some(item => item.path === activeMenu?.path)}>
+            <summary className="admin-nav-link" style={{ cursor: 'pointer' }}>기타 운영 기능</summary>
+            {menuItems.slice(4).map(item => <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)} className={`admin-nav-link ${item.path === activeMenu?.path ? 'active' : ''}`} aria-current={item.path === activeMenu?.path ? 'page' : undefined}>
+              {item.icon}<span>{item.label}</span>
+            </Link>)}
+          </details>
         </nav>
 
         <div className="admin-sidebar-footer">

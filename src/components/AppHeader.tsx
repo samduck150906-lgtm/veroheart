@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import { useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Cat, Dog, UserRound } from 'lucide-react';
@@ -37,6 +39,10 @@ export default function AppHeader({ raised }: AppHeaderProps) {
   const share = async () => {
     const url = publicUrl(`${location.pathname}${location.search}`);
     try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({ title: 'VeRoRo', url });
+        return;
+      }
       if (navigator.share) {
         await navigator.share({ url });
         return;

@@ -1,3 +1,4 @@
+import { normalizeProductDisplayName } from '../../utils/productDisplay';
 import ProductThumb from '../ProductThumb';
 import { measure } from '../../lib/measurement';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -230,7 +231,7 @@ export default function FeedingLogForm({
   };
 
   const handlePickProduct = (p: Product) => {
-    setSelectedProduct({ id: p.id, name: p.name, brand: p.brand, imageUrl: p.imageUrl });
+    setSelectedProduct({ id: p.id, name: normalizeProductDisplayName(p), brand: p.brand, imageUrl: p.imageUrl });
     setCustomMode(false);
   };
 
@@ -359,7 +360,7 @@ export default function FeedingLogForm({
             fontSize: '16px',
             cursor: !canSave || isSaving ? 'not-allowed' : 'pointer',
             opacity: !canSave || isSaving ? 0.55 : 1,
-            background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)',
+            background: 'var(--primary)',
             color: '#fff',
           }}
         >
@@ -579,7 +580,7 @@ export default function FeedingLogForm({
                     >
                       <ProductThumb
                         src={p.imageUrl}
-                        alt={p.name}
+                        alt={normalizeProductDisplayName(p)}
                         monoSource={p.brand || p.name}
                         size={42} radius={9} style={{ flexShrink: 0 }}
                       />
@@ -589,7 +590,7 @@ export default function FeedingLogForm({
                           className="line-clamp-1"
                           style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-dark)' }}
                         >
-                          {p.name}
+                          {normalizeProductDisplayName(p)}
                         </div>
                       </div>
                       <button
@@ -622,7 +623,7 @@ export default function FeedingLogForm({
                           padding: '0 14px',
                           borderRadius: '10px',
                           border: 'none',
-                          background: 'var(--primary-dark)',
+                          background: 'var(--primary)',
                           color: '#fff',
                           fontWeight: 700,
                           fontSize: '13px',

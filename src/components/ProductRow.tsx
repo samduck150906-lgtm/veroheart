@@ -1,3 +1,5 @@
+import { ingredientCompatibility, ingredientCompatibilityText } from '../utils/ingredientCompatibility';
+import { Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProductThumb from './ProductThumb';
 import { useStore } from '../store/useStore';
@@ -23,13 +25,14 @@ export default function ProductRow({ product }: ProductRowProps) {
 
   const { score, grade, canShowScore, nutrition, confirmedWarnings } = resolveProductDisplayVerdict(product, hasPetProfile ? profile : DEFAULT_USER_PET_PROFILE);
   const palette = canShowScore ? gradePalette(grade) : { fg: 'var(--text-muted)', bg: 'var(--vr-soft)' };
+  const compatibility = hasPetProfile ? ingredientCompatibility(product, profile) : null;
   const isFav = favorites.includes(product.id);
   const display = getProductDisplayParts(product);
 
   const open = () => navigate(`/product/${product.id}`);
 
   return (
-    <div className="vr-card" style={{ borderRadius: '16px', padding: '12px', display: 'flex', gap: '12px' }}>
+    <div className="vr-card" style={{ borderRadius: '16px', padding: '12px', display: 'flex', gap: '12px', position: 'relative' }}>
       <button
         type="button"
         onClick={open}
@@ -39,7 +42,7 @@ export default function ProductRow({ product }: ProductRowProps) {
         <ProductThumb src={product.imageUrl} alt={display.name} monoSource={display.brand || display.name} size={74} radius={13} fontSize={19} />
       </button>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0, paddingRight: 34 }}>
         <button
           type="button"
           onClick={open}
@@ -84,22 +87,13 @@ export default function ProductRow({ product }: ProductRowProps) {
           )}
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '8px' }}>
-          <button
-            type="button"
-            onClick={() => toggleFavorite(product.id)}
-            style={{
-              padding: '5px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer',
-              border: 'none', background: 'var(--vr-soft)',
-              color: isFav ? 'var(--danger-strong)' : 'var(--vr-body-2)',
-            }}
-          >
-            {isFav ? '찜 해제' : '찜'}
-          </button>
-          {hasPetProfile && canShowScore && <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--safe-strong)', marginLeft: 'auto' }}>
-            {`${nutrition.scopeLabel} ${score}점`}
-          </span>}
-        </div>
+        <button type="button" aria-label={isFav ? '찜 해제' : '찜하기'} aria-pressed={isFav}
+          onClick={() => toggleFavorite(product.id)}
+          style={{ position: 'absolute', top: 8, right: 8, width: 40, height: 40, border: 'none', borderRadius: '50%', background: 'var(--surface)', color: isFav ? 'var(--danger-strong)' : 'var(--text-muted)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+          <Heart size={20} fill={isFav ? 'currentColor' : 'none'} />
+        </button>
+        {hasPetProfile && canShowScore && <p style={{ fontSize: 12, fontWeight: 700 }}>{nutrition.scopeLabel} {score}점</p>}
+        {compatibility && <p style={{ margin: '8px 0 0', fontSize: 12, fontWeight: 700 }}>{ingredientCompatibilityText(compatibility)}</p>}
         {canShowScore && nutrition.limited && <p style={{ margin: '6px 0 0', fontSize: 11.5, lineHeight: 1.5, color: VR.sub }}>{nutrition.notice}</p>}
         {!canShowScore && confirmedWarnings.length > 0 && <p role="note" style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--danger-strong)', overflowWrap: 'anywhere' }}>{confirmedWarnings.join(' · ')}</p>}
       </div>

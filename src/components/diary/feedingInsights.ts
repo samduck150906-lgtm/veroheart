@@ -1,3 +1,4 @@
+import { normalizeProductDisplayName } from '../../utils/productDisplay';
 import type { FeedingProductType, MealPeriod, PetFeedingLog } from '../../types';
 import { MEAL_PERIOD_OPTIONS, productTypeToFeedingType, toDateKey } from './feedingConstants';
 
@@ -163,7 +164,7 @@ function logKey(log: PetFeedingLog): string {
 function logLabel(log: PetFeedingLog): string {
   return log.isCustomProduct
     ? log.customProductName ?? '직접 입력 제품'
-    : log.product?.name ?? '제품';
+    : log.product ? normalizeProductDisplayName(log.product) : '제품';
 }
 
 /** 월간(또는 임의 기간) 기록 집합에서 인사이트를 계산한다. */
