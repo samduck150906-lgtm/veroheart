@@ -78,6 +78,8 @@ export async function assertProductPublication(db) {
           }
           assert.deepEqual(await allIds('SELECT label_set_id AS product_id FROM public.product_ingredient_label_items WHERE label_set_id = ANY($1::UUID[])'), expected, `${context}/${role}: direct label items`);
           assert.deepEqual(await allIds('SELECT id AS product_id FROM public.products_with_compatibility WHERE id = ANY($1::UUID[])'), expected, `${context}/${role}: compatibility view`);
+          const documents = await db.query("SELECT count(*)::int n FROM public.ingredient_label_source_documents WHERE source_url='https://example.org/publication-witness'");
+          assert.equal(documents.rows[0].n, expected.length > 0 ? 1 : 0, `${context}/${role}: source document visibility`);
           const receipts = await db.query('SELECT public.get_public_label_comparison($1::UUID[]) AS receipts', [ids]);
           assert.deepEqual(receipts.rows[0].receipts.map(receipt => receipt.productId).sort(), expected, `${context}/${role}: label comparison RPC`);
         } finally { await db.exec('RESET ROLE'); }
