@@ -2,7 +2,7 @@
   --v3-ink: #252c25;
   --v3-muted: #697167;
   --v3-cream: #fbfaf6;
-  --v3-yellow: #ffdf67;
+  --v3-yellow: #ffdd00;
   --v3-line: #e5e7dd;
 }
 
@@ -31,10 +31,8 @@
 .v3-site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; color: var(--v3-ink); background: rgba(251,250,246,.94); transition: box-shadow .2s; }
 .v3-site-header.is-scrolled { backdrop-filter: blur(16px); box-shadow: 0 1px 0 rgba(37,44,37,.08); }
 .v3-header-inner { height: 86px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
-.v3-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--v3-ink); font-size: 26px; font-weight: 900; letter-spacing: -.065em; line-height: 1; }
-.v3-brand-icon { display: grid; place-items: center; width: 31px; height: 34px; border-radius: 10px; background: var(--v3-yellow); transform: rotate(-8deg); }
-.v3-brand-icon > svg { width: 23px; height: 23px; transform: rotate(8deg); }
-.v3-brand-dot { color: #c49d1a; }
+.v3-brand { display: inline-flex; align-items: center; flex-shrink: 0; background: #15150f; padding: 7px 10px; border-radius: 8px; }
+.v3-brand > img { display: block; width: 118px; height: auto; }
 .v3-desktop-nav { display: flex; align-items: center; gap: 32px; }
 .v3-desktop-nav a { font-size: 13px; font-weight: 600; color: #5d655a; padding-block: 12px; }
 .v3-desktop-nav a:hover { color: #111a11; }
@@ -301,9 +299,7 @@
 @media (max-width: 600px) {
   .v3-container { width: calc(100% - 40px); }
   .v3-header-inner { gap: 12px; }
-  .v3-brand { font-size: 23px; gap: 7px; }
-  .v3-brand-icon { width: 28px; height: 30px; border-radius: 9px; }
-  .v3-brand-icon svg { width: 21px; height: 21px; }
+  .v3-brand > img { width: 98px; }
   .v3-header-actions { gap: 9px; }
   .v3-header-cta { padding: 12px 14px; font-size: 10px; gap: 8px; }
   .v3-header-cta svg { width: 13px; height: 13px; }
@@ -402,7 +398,7 @@
 }
 @media (max-width: 360px) {
   .v3-container { width: calc(100% - 32px); }
-  .v3-brand { font-size: 21px; }
+  .v3-brand > img { width: 90px; }
   .v3-header-cta { min-height: 40px; padding-inline: 12px; }
   .v3-header-cta svg { display: none; }
   .v3-header-inner { gap: 9px; }

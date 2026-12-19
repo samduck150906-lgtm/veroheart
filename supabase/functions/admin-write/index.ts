@@ -1053,6 +1053,29 @@ serve(async (req) => {
         );
       }
 
+      case 'listIngredientReviewQueue': {
+        const { data, error } = await db.rpc('admin_list_ingredient_review_queue', {
+          p_page: clampPage(body.page), p_page_size: clampPageSize(body.pageSize),
+          p_query: optionalText(body.query, '검색어', 100) ?? '',
+        });
+        if (error) throw error;
+        return json(data, 200, cors);
+      }
+      case 'listUnmatchedIngredients': {
+        const page = clampPage(body.page);
+        const size = clampPageSize(body.pageSize);
+        const search = optionalText(body.query, '검색어', 100);
+        let query = db.from('unmatched_ingredients').select(
+          'id,raw_name,normalized_name,occurrences,status,created_at,last_seen_at,review_note,reviewed_by,reviewed_at,mapped_ingredient_id,sample_product_id', { count: 'exact' },
+        ).order('occurrences', { ascending: false }).order('last_seen_at', { ascending: false })
+          .range((page - 1) * size, page * size - 1);
+        if (body.status === 'mapped') query = query.in('status', ['mapped', 'resolved']);
+        else if (body.status === 'pending' || body.status === 'ignored' || body.status === 'resolved') query = query.eq('status', body.status);
+        if (search) query = query.ilike('raw_name', `%${search.replace(/[%_]/g, '')}%`);
+        const { data, count, error } = await query;
+        if (error) throw error;
+        return json({ rows: data ?? [], total: count ?? 0 }, 200, cors);
+      }
       case 'listMembers': {
         const page = clampPage(body.page);
         const pageSize = clampPageSize(body.pageSize);

@@ -73,6 +73,23 @@ function ProfileContent() {
     catalogRevision,
   } = useStore();
 
+  const [savedRetry, setSavedRetry] = useState(0);
+  const savedKey = JSON.stringify([userId, favorites, catalogRevision, savedRetry]);
+  const [savedResult, setSavedResult] = useState<{ key: string; products: Product[]; failed: boolean } | null>(null);
+  const savedLoading = Boolean(userId && favorites.length && savedResult?.key !== savedKey);
+  const savedFailed = Boolean(savedResult?.key === savedKey && savedResult.failed);
+  const visibleSavedProducts = savedResult?.key === savedKey && !savedFailed ? savedResult.products : [];
+  useEffect(() => {
+    if (!userId || !favorites.length) return;
+    let cancelled = false;
+    getVisibleProductsByIds(favorites).then(rows => {
+      if (!cancelled && useStore.getState().userId === userId) setSavedResult({ key: savedKey, products: rows, failed: false });
+    }).catch(() => {
+      if (!cancelled && useStore.getState().userId === userId) setSavedResult({ key: savedKey, products: [], failed: true });
+    });
+    return () => { cancelled = true; };
+  }, [userId, favorites, savedKey]);
+
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as MyPageTab | null;
   const activeTab: MyPageTab = TAB_META.some((t) => t.key === tabParam) ? (tabParam as MyPageTab) : 'pets';
@@ -340,7 +357,7 @@ function ProfileContent() {
         {TAB_META.map((tab) => (
           <TossChip
             key={tab.key}
-            label={tab.key === 'favorites' && favorites.length > 0 ? `${tab.label} (${favorites.length})` : tab.label}
+            label={tab.key === 'favorites' && !savedLoading && !savedFailed ? `${tab.label} (${visibleSavedProducts.length})` : tab.label}
             active={activeTab === tab.key}
             onClick={() => setTab(tab.key)}
             style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
@@ -482,7 +499,7 @@ function ProfileContent() {
                     height: '100%',
                     width: `${((profileStep + 1) / stepCount) * 100}%`,
                     borderRadius: '999px',
-                    background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%)',
+                    background: 'var(--primary)',
                     transition: 'width 0.25s ease',
                   }}
                 />
@@ -530,7 +547,8 @@ function ProfileContent() {
 
       {/* ── 저장한 제품 ── */}
       {activeTab === 'favorites' && (
-        <SavedProducts key={JSON.stringify([userId, favorites, catalogRevision])} userId={userId} favorites={favorites} />
+        <SavedProducts products={visibleSavedProducts} loading={savedLoading} failed={savedFailed}
+          hasFavorites={favorites.length > 0} onRetry={() => setSavedRetry(value => value + 1)} />
       )}
 
       {activeTab === 'account' && <AccountSettings key={userId} />}
@@ -563,36 +581,20 @@ function ProfileContent() {
   );
 }
 
-function SavedProducts({ userId, favorites }: { userId: string; favorites: string[] }) {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(favorites.length > 0);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!favorites.length) return;
-    let cancelled = false;
-    getVisibleProductsByIds(favorites).then((rows) => {
-      if (!cancelled && useStore.getState().userId === userId) setProducts(rows);
-    }).catch(() => {
-      if (!cancelled && useStore.getState().userId === userId) setFailed(true);
-    }).finally(() => {
-      if (!cancelled && useStore.getState().userId === userId) setLoading(false);
-    });
-    return () => { cancelled = true; };
-  }, [userId, favorites, retry]);
-
+function SavedProducts({ products, loading, failed, hasFavorites, onRetry }: {
+  products: Product[]; loading: boolean; failed: boolean; hasFavorites: boolean; onRetry: () => void;
+}) {
   if (loading) return <p role="status" style={{ padding: '32px 0', color: 'var(--text-muted)' }}>저장한 제품을 불러오고 있습니다.</p>;
   if (failed) return <div style={{ padding: '32px 0' }}>
     <p role="alert">저장한 제품을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.</p>
-    <TossButton variant="outline" onClick={() => { setLoading(true); setFailed(false); setRetry((value) => value + 1); }}>저장한 제품 다시 불러오기</TossButton>
+    <TossButton variant="outline" onClick={onRetry}>저장한 제품 다시 불러오기</TossButton>
   </div>;
   if (products.length) return <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
     {products.map((product) => <ProductCard key={product.id} product={product} />)}
   </div>;
   return <div style={{ textAlign: 'center', padding: '80px 20px', backgroundColor: 'var(--surface-alt)', borderRadius: 24 }}>
     <Heart color="var(--line)" size={40} style={{ margin: '0 auto 16px' }} />
-    <p style={{ color: 'var(--text-muted)', fontSize: 15 }}>{favorites.length ? '저장한 제품 중 현재 볼 수 있는 제품이 없습니다.' : '저장한 제품이 없습니다.'}</p>
+    <p style={{ color: 'var(--text-muted)', fontSize: 15 }}>{hasFavorites ? '저장한 제품 중 현재 볼 수 있는 제품이 없습니다.' : '저장한 제품이 없습니다.'}</p>
     <Link to="/search" style={{ color: 'var(--primary)', fontWeight: 700, marginTop: 12, display: 'inline-block', textDecoration: 'none' }}>제품 탐색하기</Link>
   </div>;
 }

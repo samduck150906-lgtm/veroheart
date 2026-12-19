@@ -561,7 +561,7 @@ export default function Search() {
             fontSize: '12.5px', fontWeight: 800, cursor: 'pointer', border: 'none',
           }}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFDD00" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
             <path d="M4 6h16M7 12h10M10 18h4" />
           </svg>
           필터 {activeFilterCount > 0 ? activeFilterCount : ''}

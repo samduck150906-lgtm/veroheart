@@ -51,10 +51,13 @@ export async function assertProductPublication(db) {
       SELECT id FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
     await db.query(`INSERT INTO public.analysis_results(product_id)
       SELECT id FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
-    await db.query(`INSERT INTO public.product_ingredient_label_sets(id,product_id,raw_label_text,is_current)
-      SELECT id,id,'PublicationIngredientWitness',true FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
+    await db.query(`INSERT INTO public.product_ingredient_label_sets(id,product_id,raw_label_text,is_current,source_reference)
+      SELECT id,id,'PublicationIngredientWitness',true,'https://example.org/publication-witness' FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
     await db.query(`INSERT INTO public.product_ingredient_label_items(label_set_id,display_order,raw_ingredient_text,match_status)
       SELECT id,0,'PublicationIngredientWitness','unmatched' FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
+    await db.exec(`INSERT INTO public.ingredient_label_source_documents(source_url,document_sha256,observed_at,raw_label_text,ordered_items,evidence_note)
+      VALUES ('https://example.org/publication-witness',repeat('b',64),'2026-12-19','PublicationIngredientWitness',
+        '[{"order":0,"raw":"PublicationIngredientWitness"}]','Synthetic fixture');`);
     await db.query(`INSERT INTO public.reviews(product_id,rating)
       SELECT id,4 FROM public.products WHERE id = ANY($1::UUID[])`, [ids]);
 
@@ -83,6 +86,23 @@ export async function assertProductPublication(db) {
     const setVerifiedOnly = async (value) => db.query("UPDATE public.app_settings SET value=$1::JSONB WHERE key='hide_unverified_products'", [JSON.stringify(value)]);
     await setVerifiedOnly(false);
     await assertPublicSurfaces(expectedVisible, 'verified-only off');
+    await db.query("UPDATE public.product_ingredient_label_items SET raw_ingredient_text='Unconfirmed publication witness' WHERE label_set_id=$1", [ids[1]]);
+    await assertPublicSurfaces(expectedVerified, 'one unresolved item withdraws the product');
+    await db.exec('SET ROLE service_role');
+    const queue = (await db.query("SELECT public.admin_list_ingredient_review_queue(1,20,'Unconfirmed publication witness') AS queue")).rows[0].queue;
+    assert.equal(queue.total, 1);
+    assert.equal(queue.rows[0].items[0].raw, 'Unconfirmed publication witness');
+    await db.exec('RESET ROLE; SET ROLE anon');
+    await db.exec('SAVEPOINT queue_acl');
+    await assert.rejects(db.query("SELECT public.admin_list_ingredient_review_queue(1,20,'')"), e=>e.code==='42501');
+    await db.exec('ROLLBACK TO SAVEPOINT queue_acl; RESET ROLE');
+    await db.query("UPDATE public.product_ingredient_label_items SET raw_ingredient_text='PublicationIngredientWitness' WHERE label_set_id=$1", [ids[1]]);
+    await assertPublicSurfaces(expectedVisible, 'confirmed source and identity restore the product');
+    await db.query("UPDATE public.product_ingredient_label_sets SET source_reference='https://example.org/changed-source' WHERE id=$1", [ids[1]]);
+    await assertPublicSurfaces(expectedVerified, 'source revision withdraws the product');
+    await db.query("UPDATE public.product_ingredient_label_sets SET source_reference='https://example.org/publication-witness' WHERE id=$1", [ids[1]]);
+    await assertPublicSurfaces(expectedVisible, 'original source restores the product');
+
     await db.query("UPDATE public.products SET analysis_status='blocked' WHERE id=$1", [ids[1]]);
     await assertPublicSurfaces(expectedVerified, 'conflicting analysis is hidden');
     await db.query("UPDATE public.products SET analysis_status='partial' WHERE id=$1", [ids[1]]);

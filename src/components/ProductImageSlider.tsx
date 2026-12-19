@@ -41,7 +41,7 @@ export default function ProductImageSlider({ images, productName, isFav, onToggl
         height: 360,
         margin: '0 -20px',
         overflow: 'hidden',
-        background: 'linear-gradient(135deg, #FEF9E7 0%, #FDE68A 100%)',
+        background: 'var(--vr-yellow-soft)',
       }}
     >
       <div

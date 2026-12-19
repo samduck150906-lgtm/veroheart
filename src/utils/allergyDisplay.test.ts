@@ -113,7 +113,7 @@ describe('allergy display state', () => {
       unknownReason: 'partial_ingredients',
       notice: {
         title: '확인되지 않은 원료가 있어 부분 분석만 제공합니다',
-        description: '아직 확인되지 않은 원료: 복합 원료 A',
+        description: '제품 원료 전체 대조가 필요합니다.',
       },
     });
     expect(JSON.stringify(state)).not.toMatch(/안전|문제없음/);

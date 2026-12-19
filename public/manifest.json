@@ -1,7 +1,7 @@
 {
   "name": "베로로 (Veroro) - 반려동물 사료 성분 분석",
   "short_name": "베로로",
-  "description": "반려동물 맞춤 사료 성분 분석과 추천. AAFCO 기준 영양 평가, 유해 성분 알림, 맞춤 급여 계산기까지 한 번에.",
+  "description": "반려동물 사료·간식·영양제의 원료 정보, 회피원료 대조와 섭취 기록.",
   "lang": "ko-KR",
   "start_url": "/",
   "scope": "/",
@@ -12,13 +12,13 @@
   "categories": ["lifestyle", "health", "shopping"],
   "icons": [
     {
-      "src": "/veroro-logo.png",
+      "src": "/veroro-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/veroro-logo.png",
+      "src": "/veroro-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

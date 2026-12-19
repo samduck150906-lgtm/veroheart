@@ -171,7 +171,7 @@ export default function Test() {
                 width: `${progress}%`,
                 height: '100%',
                 borderRadius: '999px',
-                background: 'linear-gradient(90deg, #FB923C 0%, #F97316 100%)',
+                background: 'var(--vr-yellow)',
               }}
             />
           </div>
@@ -217,7 +217,7 @@ export default function Test() {
             style={{
               borderRadius: '18px',
               border: '1px solid #FED7AA',
-              background: 'linear-gradient(155deg, #FFF7ED 0%, #FFFFFF 100%)',
+              background: 'var(--surface-elevated)',
               padding: '18px',
             }}
           >

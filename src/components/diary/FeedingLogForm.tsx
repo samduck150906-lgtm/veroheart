@@ -1,11 +1,12 @@
-import { normalizeProductDisplayName } from '../../utils/productDisplay';
+import { getProductDisplayParts, normalizeProductDisplayName } from '../../utils/productDisplay';
 import ProductThumb from '../ProductThumb';
 import { measure } from '../../lib/measurement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, Check, FlaskConical, Camera, Trash2, PawPrint } from 'lucide-react';
 import BottomSheet from '../BottomSheet';
-import { searchDiaryProducts, createFeedingLog, updateFeedingLog, uploadFeedingLogPhoto, removeUnattachedFeedingPhoto } from '../../lib/supabase';
+import { searchDiaryProducts, getVisibleProductsByIds, createFeedingLog, updateFeedingLog, uploadFeedingLogPhoto, removeUnattachedFeedingPhoto } from '../../lib/supabase';
+import { useStore } from '../../store/useStore';
 import { notify } from '../../store/useNotification';
 import type {
   FeedingLogInput,
@@ -21,6 +22,7 @@ import {
   PREFERENCE_OPTIONS,
   UNIT_OPTIONS,
   feedingTypeMeta,
+  defaultMealPeriod,
   nowTimeHHMM,
   toDateKey,
 } from './feedingConstants';
@@ -50,6 +52,7 @@ interface FeedingLogFormProps {
 }
 
 type SelectedProduct = { id: string; name: string; brand: string; imageUrl: string };
+const NO_SAVED_PRODUCTS: string[] = [];
 
 
 export default function FeedingLogForm({
@@ -66,6 +69,7 @@ export default function FeedingLogForm({
 }: FeedingLogFormProps) {
   const navigate = useNavigate();
   const isEditing = Boolean(editingLog);
+  const { favorites = NO_SAVED_PRODUCTS } = useStore();
 
   const [petId, setPetId] = useState<string | null>(initialPetId);
   const [productType, setProductType] = useState<FeedingProductType>('food');
@@ -116,7 +120,7 @@ export default function FeedingLogForm({
       );
       setDate(editingLog.feedingDate);
       setTime(editingLog.feedingTime ?? '');
-      setMealPeriod(editingLog.mealPeriod);
+      setMealPeriod(editingLog.mealPeriod ?? defaultMealPeriod(editingLog.feedingTime));
       setAmount(editingLog.amount != null ? String(editingLog.amount) : '');
       if (editingLog.unit && !UNIT_OPTIONS.includes(editingLog.unit as (typeof UNIT_OPTIONS)[number])) {
         setUnit('__custom__');
@@ -134,8 +138,8 @@ export default function FeedingLogForm({
       // 생성 모드 — 공통 기본값
       setPetId(initialPetId);
       setDate(initialDate ?? toDateKey(new Date()));
-      setTime(nowTimeHHMM());
-      setMealPeriod(null);
+      setTime('');
+      setMealPeriod((presetLog?.productType ?? presetProduct?.productType) === 'snack' ? 'snack' : defaultMealPeriod(nowTimeHHMM()));
       setMemo('');
       setPreference(null);
       setReaction('');
@@ -194,33 +198,34 @@ export default function FeedingLogForm({
   useEffect(() => {
     if (!isOpen) return;
     if (productType === 'custom' || customMode) return;
-    if (!searchType) return;
+    if (!searchType || selectedProduct) return;
     const q = searchQuery.trim();
+    let cancelled = false;
     const timer = setTimeout(async () => {
       setSearchLoading(true);
       setSearchError(false);
       try {
-        const res = await searchDiaryProducts(q, searchType);
-        setSearchResults(res);
+        const res = q ? await searchDiaryProducts(q, searchType)
+          : (userId && favorites.length ? await getVisibleProductsByIds(favorites) : []).filter(p => p.category === searchType);
+        if (!cancelled) setSearchResults(res);
       } catch (e) {
         console.error(e);
-        setSearchResults([]);
-        setSearchError(true);
+        if (!cancelled) { setSearchResults([]); setSearchError(true); }
       } finally {
-        setSearchLoading(false);
+        if (!cancelled) setSearchLoading(false);
       }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [searchQuery, searchType, productType, customMode, isOpen]);
+    }, q ? 350 : 0);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [searchQuery, searchType, productType, customMode, isOpen, userId, favorites, selectedProduct]);
 
   const isCustomProduct = productType === 'custom' || customMode;
   const resolvedUnit = unit === '__custom__' ? customUnit.trim() : unit;
 
   const canSave = useMemo(() => {
-    if (!petId) return false;
+    if (!petId || !mealPeriod) return false;
     if (isCustomProduct) return customName.trim().length > 0;
     return Boolean(selectedProduct);
-  }, [petId, isCustomProduct, customName, selectedProduct]);
+  }, [petId, mealPeriod, isCustomProduct, customName, selectedProduct]);
 
   const handleSelectType = (t: FeedingProductType) => {
     setProductType(t);
@@ -228,6 +233,7 @@ export default function FeedingLogForm({
     setSearchQuery('');
     setSearchResults([]);
     setCustomMode(t === 'custom');
+    if (t === 'snack') setMealPeriod('snack');
   };
 
   const handlePickProduct = (p: Product) => {
@@ -267,7 +273,8 @@ export default function FeedingLogForm({
     const parsedAmount = amountMatch ? Number.parseFloat(amountMatch[0]) : NaN;
 
     saveInFlight.current = true;
-    const fingerprint = JSON.stringify([petId, selectedProduct?.id, productType, customName, isCustomProduct, date, time, mealPeriod, amount, resolvedUnit, memo, preference, reaction, imageUrl]);
+    const feedingDate = date || editingLog?.feedingDate || initialDate || toDateKey(new Date());
+    const fingerprint = JSON.stringify([petId, selectedProduct?.id, productType, customName, isCustomProduct, feedingDate, time, mealPeriod, amount, resolvedUnit, memo, preference, reaction, imageUrl]);
     if (saveRequest.current?.fingerprint !== fingerprint) saveRequest.current = { fingerprint, id: crypto.randomUUID() };
     const requestId = saveRequest.current.id;
     setIsSaving(true);
@@ -288,7 +295,7 @@ export default function FeedingLogForm({
         productType,
         customProductName: isCustomProduct ? customName.trim() : null,
         isCustomProduct,
-        feedingDate: date,
+        feedingDate,
         feedingTime: time || null,
         mealPeriod,
         amount: Number.isFinite(parsedAmount) ? parsedAmount : null,
@@ -361,7 +368,7 @@ export default function FeedingLogForm({
             cursor: !canSave || isSaving ? 'not-allowed' : 'pointer',
             opacity: !canSave || isSaving ? 0.55 : 1,
             background: 'var(--primary)',
-            color: '#fff',
+            color: '#15150F',
           }}
         >
           {isSaving ? '저장 중…' : isEditing ? '수정 저장' : '기록 저장'}
@@ -515,11 +522,13 @@ export default function FeedingLogForm({
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSearchResults([]); }}
                   placeholder="제품명·브랜드명으로 검색"
                   style={{ ...fieldInput, paddingLeft: '36px' }}
                 />
               </div>
+
+              {!searchQuery.trim() && <p style={{ margin: '10px 0 0', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>저장한 제품 · 선택한 제품 유형</p>}
 
               <div
                 style={{
@@ -540,10 +549,10 @@ export default function FeedingLogForm({
                 ) : searchResults.length === 0 ? (
                   <div style={{ padding: '18px 14px', textAlign: 'center' }}>
                     <p style={{ margin: '0 0 4px', fontSize: '14px', fontWeight: 700, color: 'var(--text-dark)' }}>
-                      검색 결과가 없습니다.
+                      {searchQuery.trim() ? '검색 결과가 없습니다.' : '이 유형의 저장한 제품이 없습니다.'}
                     </p>
                     <p style={{ margin: '0 0 12px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      제품이 없다면 직접 입력할 수 있습니다.
+                      {searchQuery.trim() ? '제품이 없다면 직접 입력할 수 있습니다.' : '제품명이나 브랜드를 입력해 검색하거나 직접 입력할 수 있습니다.'}
                     </p>
                     <button
                       type="button"
@@ -592,6 +601,7 @@ export default function FeedingLogForm({
                         >
                           {normalizeProductDisplayName(p)}
                         </div>
+                        {getProductDisplayParts(p).meta && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{getProductDisplayParts(p).meta}</div>}
                       </div>
                       <button
                         type="button"
@@ -624,7 +634,7 @@ export default function FeedingLogForm({
                           borderRadius: '10px',
                           border: 'none',
                           background: 'var(--primary)',
-                          color: '#fff',
+                          color: '#15150F',
                           fontWeight: 700,
                           fontSize: '13px',
                           cursor: 'pointer',
@@ -640,21 +650,9 @@ export default function FeedingLogForm({
           )}
         </div>
 
-        {/* 날짜 · 시간 */}
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{ flex: 1 }}>
-            <label style={sectionLabel}>섭취 날짜</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={fieldInput} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <label style={sectionLabel}>섭취 시간</label>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} style={fieldInput} />
-          </div>
-        </div>
-
-        {/* 시간대 (선택) */}
+        {/* 섭취 시간대 */}
         <div>
-          <label style={sectionLabel}>시간대 (선택)</label>
+          <label style={sectionLabel}>섭취 시간대</label>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {MEAL_PERIOD_OPTIONS.map((m) => {
               const active = mealPeriod === m.value;
@@ -662,7 +660,8 @@ export default function FeedingLogForm({
                 <button
                   key={m.value}
                   type="button"
-                  onClick={() => setMealPeriod(active ? null : m.value)}
+                  onClick={() => setMealPeriod(m.value)}
+                  aria-pressed={active}
                   style={{
                     minHeight: '40px',
                     padding: '8px 14px',
@@ -679,6 +678,18 @@ export default function FeedingLogForm({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* 날짜와 정확한 시간은 선택 항목이다. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '10px' }}>
+          <div style={{ minWidth: 0 }}>
+            <label style={sectionLabel} htmlFor="feeding-date">섭취 날짜 (선택)</label>
+            <input id="feeding-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ ...fieldInput, minWidth: 0 }} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <label style={sectionLabel} htmlFor="feeding-time">섭취 시간 (선택)</label>
+            <input id="feeding-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={{ ...fieldInput, minWidth: 0 }} />
           </div>
         </div>
 

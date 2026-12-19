@@ -27,7 +27,7 @@ export function productTypeToFeedingType(productType?: string | null): FeedingPr
   return 'food';
 }
 
-/** 시간대(선택) */
+/** 섭취 시간대 */
 export const MEAL_PERIOD_OPTIONS: { value: MealPeriod; label: string }[] = [
   { value: 'morning', label: '아침' },
   { value: 'lunch', label: '점심' },
@@ -39,6 +39,15 @@ export const MEAL_PERIOD_OPTIONS: { value: MealPeriod; label: string }[] = [
 export function mealPeriodLabel(value: MealPeriod | null | undefined): string | null {
   if (!value) return null;
   return MEAL_PERIOD_OPTIONS.find((m) => m.value === value)?.label ?? null;
+}
+
+export function defaultMealPeriod(time: string | null | undefined): MealPeriod {
+  if (!time) return 'other';
+  const hour = Number(time.split(':')[0]);
+  if (hour >= 5 && hour < 11) return 'morning';
+  if (hour >= 11 && hour < 16) return 'lunch';
+  if (hour >= 16 && hour < 22) return 'dinner';
+  return 'other';
 }
 
 /** 급여 단위 프리셋 (+ 직접 입력) */

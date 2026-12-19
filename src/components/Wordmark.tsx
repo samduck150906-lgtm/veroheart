@@ -6,15 +6,10 @@
  * 워드마크는 노란색 글자라 항상 잉크(#15150F) 칩 위에 얹는다.
  */
 
-const CROP_X = 322 / 1536;
-const CROP_Y = 399.5 / 1024;
-const CROP_W = 768 / 1536;
-const CROP_H = 162 / 1024;
-
 /** 잘라낸 워드마크의 가로:세로 비 (≈4.74) */
-export const WORDMARK_RATIO = (CROP_W * 1536) / (CROP_H * 1024);
+export const WORDMARK_RATIO = 768 / 162;
 
-export const VERORO_WORDMARK_SRC = '/veroro-wordmark.png';
+export const VERORO_WORDMARK_SRC = '/veroro-logo.png';
 
 interface WordmarkProps {
   /** 워드마크 높이(px). 프로토타입 기준: 헤더 15, 로그인 20, 게이트 18, 스플래시 44 */
@@ -25,8 +20,6 @@ interface WordmarkProps {
 
 export default function Wordmark({ height = 15, onLoad, onError }: WordmarkProps) {
   const width = height * WORDMARK_RATIO;
-  const imgWidth = width / CROP_W;
-  const imgHeight = height / CROP_H;
 
   return (
     <span
@@ -45,11 +38,8 @@ export default function Wordmark({ height = 15, onLoad, onError }: WordmarkProps
         onLoad={onLoad}
         onError={onError}
         style={{
-          position: 'absolute',
-          left: `${-CROP_X * imgWidth}px`,
-          top: `${-CROP_Y * imgHeight}px`,
-          width: `${imgWidth}px`,
-          height: `${imgHeight}px`,
+          width: `${width}px`,
+          height: `${height}px`,
           maxWidth: 'none',
         }}
       />

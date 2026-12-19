@@ -36,8 +36,8 @@ export async function assertReviewedCatalogRepair(db) {
     await db.query("INSERT INTO product_observations(product_id,source_type,retrieved_at,extracted_data) VALUES($1,'manufacturer','2026-11-10T13:00:00Z','{}')",[added]);
     assert.deepEqual(await missing(added),['ingredients','nutrition','image']);
     await db.exec('SET ROLE anon');
-    assert.equal((await db.query("SELECT count(*)::int n FROM products WHERE catalog_source_url LIKE '%/synthetic-%'")).rows[0].n,2);
-    assert.equal((await db.query("SELECT count(*)::int n FROM product_barcodes WHERE product_id=ANY($1::uuid[])",[ids])).rows[0].n,1);
+    assert.equal((await db.query("SELECT count(*)::int n FROM products WHERE catalog_source_url LIKE '%/synthetic-%'")).rows[0].n,0);
+    assert.equal((await db.query("SELECT count(*)::int n FROM product_barcodes WHERE product_id=ANY($1::uuid[])",[ids])).rows[0].n,0);
     await db.exec('RESET ROLE');
     await db.query("UPDATE products SET verification_status='pending' WHERE id=$1",[ids[0]]);
     await db.exec('SET ROLE anon');
@@ -46,6 +46,6 @@ export async function assertReviewedCatalogRepair(db) {
     await db.exec('SAVEPOINT stale_review');
     await assert.rejects(db.exec(sql),/catalog changed since review/);
     await db.exec('ROLLBACK TO SAVEPOINT stale_review');
-    console.log('PASS: reviewed catalog preserves hidden intent, observes numeric zero, separates dry matter, rejects stale snapshots, and publishes only reviewed rows');
+    console.log('PASS: reviewed catalog preserves hidden intent, observes numeric zero, separates dry matter, rejects stale snapshots, and keeps products without confirmed ingredients private');
   } finally {await db.exec('ROLLBACK; RESET ROLE');}
 }

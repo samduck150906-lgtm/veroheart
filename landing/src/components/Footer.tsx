@@ -1,11 +1,11 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   COMPANY,
   CONTACT_MAILTO,
   SOCIAL_INSTAGRAM,
   SOCIAL_YOUTUBE,
 } from "@/constants/company";
-import { PawIcon } from "@/components/icons";
 export function Footer() {
   return (
     <footer className="v3-footer" aria-label="푸터">
@@ -13,12 +13,7 @@ export function Footer() {
         <div className="v3-footer-top">
           <div>
             <Link href="/" aria-label="베로로 홈" className="v3-brand">
-              <span className="v3-brand-icon">
-                <PawIcon />
-              </span>
-              <span>
-                VERORO<span className="v3-brand-dot">.</span>
-              </span>
+              <Image src="/veroro-logo.png" width={118} height={25} alt="VERORO" />
             </Link>
             <p>
               조금 더 알고,

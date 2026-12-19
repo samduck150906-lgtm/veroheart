@@ -97,7 +97,6 @@ export default function Detail() {
     profile: storedProfile,
     isLoggedIn,
     selectedProduct: product,
-    isLoadingProducts,
     productDetailError,
     productDetailFetchedAt,
     isLoadingDetail,
@@ -223,11 +222,11 @@ export default function Detail() {
     await shareLink.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
   };
 
-  if (isLoadingProducts) {
+  if (isLoadingDetail && (!product || product.id !== id)) {
     return <div className="detail-page-root"><PdpSkeleton /></div>;
   }
 
-  if (!product) return (
+  if (!product || product.id !== id) return (
     <div className="detail-page-root" style={{ padding: '40px 0' }}>
       <OfflineBanner online={online} />
       <EmptyState
@@ -247,7 +246,7 @@ export default function Detail() {
   const compatibility = personalized ? ingredientCompatibility(product, profile) : null;
   const isFav = favorites.includes(product?.id || '');
   const productDisplay = getProductDisplayParts(product);
-  const firstLabel = product.ingredientLabelEvidence?.multipleCurrent ? undefined : product.ingredientLabelEntries?.[0];
+  const firstLabel = product.ingredientLabelEvidence?.multipleCurrent ? undefined : product.ingredientLabelEntries?.find(entry => entry.ingredient && entry.traitResolved);
   const brandLabel = productDisplay.brand;
   const metadata = buildProductMetadata(
     product,
@@ -622,7 +621,7 @@ export default function Detail() {
               : `${product.confirmedLabelIngredientCount === undefined ? `등록 원료 ${ingredientLabelCounts(product).declared}개` : `확인된 원료 ${product.confirmedLabelIngredientCount}개`} · 원료별 정보 보기`}
           </span>
         </span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFDD00" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
           <path d="M9 6l6 6-6 6" />
         </svg>
       </button>

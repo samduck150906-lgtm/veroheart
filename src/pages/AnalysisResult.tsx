@@ -85,7 +85,7 @@ function ReportHero({
 
   return (
     <div className="vr-bleed" style={{ background: 'var(--vr-inverse)', padding: '24px 16px 28px', color: 'var(--vr-on-inverse)' }}>
-      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#FFD90A', letterSpacing: '.05em' }}>분석 리포트</div>
+      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#FFDD00', letterSpacing: '.05em' }}>분석 리포트</div>
       <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>{scopeLabel} 등급 · 종합 영양 적합성 보장 아님</div>
       <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-.03em', marginTop: 5, lineHeight: 1.3 }}>{productName}</div>
 
@@ -94,7 +94,7 @@ function ReportHero({
           <svg width="118" height="118" viewBox="0 0 118 118" style={{ transform: 'rotate(-90deg)' }}>
             <circle cx="59" cy="59" r={r} fill="none" stroke="#2C2C24" strokeWidth="11" />
             <circle
-              cx="59" cy="59" r={r} fill="none" stroke="#FFD90A" strokeWidth="11" strokeLinecap="round"
+              cx="59" cy="59" r={r} fill="none" stroke="#FFDD00" strokeWidth="11" strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={offset}
               style={{ animation: `vRing 1.1s cubic-bezier(.2,.8,.2,1)` }}
@@ -116,7 +116,7 @@ function ReportHero({
                   flex: 1, textAlign: 'center', padding: '5px 0', borderRadius: 7,
                   fontSize: 11.5, fontWeight: 800,
                   color: g === grade ? '#15150F' : '#77776B',
-                  background: g === grade ? '#FFD90A' : '#2C2C24',
+                  background: g === grade ? '#FFDD00' : '#2C2C24',
                 }}
               >
                 {g}

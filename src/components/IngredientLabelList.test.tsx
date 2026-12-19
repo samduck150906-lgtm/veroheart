@@ -34,10 +34,7 @@ describe('라벨 원료·특성·점수 상태의 분리',()=>{
     expect(productAnalysisReadiness(product).status).not.toBe('ready');
     render(<IngredientLabelList product={product} onOpen={vi.fn()} />);
     expect(screen.getByText('원료 특성 · 탄수화물 공급원')).toBeTruthy();
-    const unknown=screen.getByText('시험 미확인 원료').parentElement!;
-    expect(unknown.textContent).toContain('항목 출처 확인됨');
-    expect(unknown.textContent).toContain('특성 확인 중');
-    expect(unknown.textContent).toContain('점수 미반영');
+    expect(screen.queryByText('시험 미확인 원료')).toBeNull();
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });

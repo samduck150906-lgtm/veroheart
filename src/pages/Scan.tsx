@@ -275,7 +275,7 @@ export default function Scan() {
             aria-label="플래시"
             style={{
               marginLeft: 'auto', width: '38px', height: '38px', borderRadius: '50%', border: 'none', cursor: 'pointer',
-              background: torchOn ? '#FFD90A' : 'rgba(255,255,255,.12)',
+              background: torchOn ? '#FFDD00' : 'rgba(255,255,255,.12)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
@@ -296,7 +296,7 @@ export default function Scan() {
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', visibility: showLive ? 'visible' : 'hidden' }}
           />
         {!showLive && (
-          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 80% at 50% 40%, #2A2A22 0%, #111110 70%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: '#15150F' }} />
         )}
 
         <div
@@ -305,10 +305,10 @@ export default function Scan() {
             borderRadius: '18px', boxShadow: '0 0 0 3000px rgba(0,0,0,.45)',
           }}
         >
-          <span style={{ position: 'absolute', left: '-2px', top: '-2px', width: '34px', height: '34px', borderTop: '4px solid #FFD90A', borderLeft: '4px solid #FFD90A', borderRadius: '14px 0 0 0' }} />
-          <span style={{ position: 'absolute', right: '-2px', top: '-2px', width: '34px', height: '34px', borderTop: '4px solid #FFD90A', borderRight: '4px solid #FFD90A', borderRadius: '0 14px 0 0' }} />
-          <span style={{ position: 'absolute', left: '-2px', bottom: '-2px', width: '34px', height: '34px', borderBottom: '4px solid #FFD90A', borderLeft: '4px solid #FFD90A', borderRadius: '0 0 0 14px' }} />
-          <span style={{ position: 'absolute', right: '-2px', bottom: '-2px', width: '34px', height: '34px', borderBottom: '4px solid #FFD90A', borderRight: '4px solid #FFD90A', borderRadius: '0 0 14px 0' }} />
+          <span style={{ position: 'absolute', left: '-2px', top: '-2px', width: '34px', height: '34px', borderTop: '4px solid #FFDD00', borderLeft: '4px solid #FFDD00', borderRadius: '14px 0 0 0' }} />
+          <span style={{ position: 'absolute', right: '-2px', top: '-2px', width: '34px', height: '34px', borderTop: '4px solid #FFDD00', borderRight: '4px solid #FFDD00', borderRadius: '0 14px 0 0' }} />
+          <span style={{ position: 'absolute', left: '-2px', bottom: '-2px', width: '34px', height: '34px', borderBottom: '4px solid #FFDD00', borderLeft: '4px solid #FFDD00', borderRadius: '0 0 0 14px' }} />
+          <span style={{ position: 'absolute', right: '-2px', bottom: '-2px', width: '34px', height: '34px', borderBottom: '4px solid #FFDD00', borderRight: '4px solid #FFDD00', borderRadius: '0 0 14px 0' }} />
 
           {!showLive && (
             <span style={{ position: 'absolute', inset: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px', opacity: 0.5 }}>
@@ -319,7 +319,7 @@ export default function Scan() {
           )}
 
           {camState === 'live' && !detected && (
-            <span className="vr-laser" style={{ position: 'absolute', left: '6px', right: '6px', height: '3px', background: '#FFD90A', boxShadow: '0 0 22px 6px rgba(255,217,10,.7)' }} />
+            <span className="vr-laser" style={{ position: 'absolute', left: '6px', right: '6px', height: '3px', background: '#FFDD00', boxShadow: '0 0 22px 6px rgba(255,217,10,.7)' }} />
           )}
           {detected && (
             <span className="vr-anim-fade" style={{ position: 'absolute', inset: 0, border: '3px solid #5AD07F', borderRadius: '18px' }} />
@@ -355,7 +355,7 @@ export default function Scan() {
                 aria-label="바코드 확인"
                 disabled={checkingBarcode || manualBarcode.length < 8}
                 onClick={() => void submitManualBarcode()}
-                style={{ border: 0, borderRadius: 12, background: '#FFD90A', color: '#15150F', padding: '13px 15px', fontWeight: 850, opacity: checkingBarcode || manualBarcode.length < 8 ? .45 : 1 }}
+                style={{ border: 0, borderRadius: 12, background: '#FFDD00', color: '#15150F', padding: '13px 15px', fontWeight: 850, opacity: checkingBarcode || manualBarcode.length < 8 ? .45 : 1 }}
               >
                 {checkingBarcode ? '확인 중' : '확인'}
               </button>

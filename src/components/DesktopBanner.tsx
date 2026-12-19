@@ -38,9 +38,9 @@ export default function DesktopBanner() {
         maxWidth: '300px',
         padding: '14px 16px',
         borderRadius: '16px',
-        background: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%)',
+        background: 'var(--surface-elevated)',
         boxShadow: '0 20px 40px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06)',
-        border: '1px solid rgba(99, 102, 241, 0.12)',
+        border: '1px solid var(--line)',
         display: 'flex',
         gap: '10px',
         alignItems: 'flex-start',
@@ -52,7 +52,7 @@ export default function DesktopBanner() {
           width: '36px',
           height: '36px',
           borderRadius: '12px',
-          background: 'linear-gradient(135deg, #EEF2FF 0%, #FAF5FF 100%)',
+          background: 'var(--vr-yellow-soft)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -60,7 +60,7 @@ export default function DesktopBanner() {
         }}
         aria-hidden="true"
       >
-        <Smartphone size={18} color="#6366F1" strokeWidth={2.2} />
+        <Smartphone size={18} color="#15150F" strokeWidth={2.2} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div

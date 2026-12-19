@@ -51,8 +51,8 @@ export function TossButton({
   const palette =
     variant === 'primary'
       ? {
-          background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)',
-          color: '#FFFFFF',
+          background: 'var(--primary)',
+          color: '#15150F',
           border: 'none',
         }
       : variant === 'soft'

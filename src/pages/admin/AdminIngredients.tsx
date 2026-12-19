@@ -5,6 +5,7 @@ import { notify } from '../../store/useNotification';
 import standardFeedData from '../../data/standard_feed_data.json';
 import AdminUnmatched from './AdminUnmatched';
 import AdminRiskReview from './AdminRiskReview';
+import AdminIngredientReviewQueue from './AdminIngredientReviewQueue';
 import {
   deleteIngredient,
   fetchCanonicalIngredientReview,
@@ -151,7 +152,7 @@ const EMPTY_FORM: FormState = {
   nutrition_source: '',
 };
 
-type IngredientTab = 'dictionary' | 'canonical' | 'unmatched' | 'risk';
+type IngredientTab = 'dictionary' | 'canonical' | 'unmatched' | 'risk' | 'review';
 
 const CanonicalEvidenceReview: React.FC = () => {
   const [rows, setRows] = useState<CanonicalIngredientReviewRow[]>([]);
@@ -322,7 +323,7 @@ const AdminIngredients: React.FC = () => {
   // 미매칭 성분은 별도 사이드바 메뉴였으나, 같은 성분 사전을 두 곳에서 관리하게 돼
   // 여기 탭으로 합쳤다. 기존 링크(?tab=unmatched)도 그대로 열린다.
   const rawTab = urlParams.get('tab');
-  const tab: IngredientTab = rawTab === 'unmatched' || rawTab === 'risk' || rawTab === 'canonical' ? rawTab : 'dictionary';
+  const tab: IngredientTab = rawTab === 'review' || rawTab === 'unmatched' || rawTab === 'risk' || rawTab === 'canonical' ? rawTab : 'dictionary';
   const selectTab = (next: IngredientTab) => {
     setUrlParams(next === 'dictionary' ? {} : { tab: next }, { replace: true });
   };
@@ -585,6 +586,7 @@ const AdminIngredients: React.FC = () => {
 
   const tabs: { key: IngredientTab; label: string }[] = [
     { key: 'dictionary', label: '성분 사전' },
+    { key: 'review', label: '확인 필요 원료' },
     { key: 'canonical', label: '근거 원재료 검수' },
     { key: 'risk', label: '위험도 검수' },
     { key: 'unmatched', label: '미매칭 성분 검수' },
@@ -605,6 +607,8 @@ const AdminIngredients: React.FC = () => {
       ))}
     </div>
   );
+
+  if (tab === 'review') return <div>{tabNav}<AdminIngredientReviewQueue /></div>;
 
   if (tab === 'unmatched') {
     return (

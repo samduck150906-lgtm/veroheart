@@ -82,6 +82,15 @@ describe('Profile saved products', () => {
     expect(screen.queryByText('저장한 제품이 없습니다.')).toBeNull();
   });
 
+  it('counts only products returned by the visible catalog', async () => {
+    h.state.favorites = [savedFood.id, 'hidden-food'];
+    h.savedProducts.mockResolvedValue([savedFood]);
+    mount('/profile?tab=favorites');
+    await screen.findByText('저장한 닭고기 사료');
+    expect(screen.getByText('저장한 제품 (1)')).toBeTruthy();
+    expect(screen.queryByText('저장한 제품 (2)')).toBeNull();
+  });
+
   it('shows an error with retry instead of using stale cached products or an empty state', async () => {
     h.state.favorites = [savedFood.id];
     h.state.products = [savedFood];

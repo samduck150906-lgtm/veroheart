@@ -8,7 +8,7 @@
 /** 원본 프로토타입의 리터럴 값 — 다크 테마 영향을 받지 않아야 하는 곳(잉크 위 요소 등)에 쓴다. */
 export const VR_RAW = {
   ink: '#15150F',
-  yellow: '#FFD90A',
+  yellow: '#FFDD00',
   yellowInk: '#6B5C00',
   sub: '#8A8A7C',
   line: '#E3E1D8',
