@@ -461,8 +461,8 @@ export const DIET_HEALTH_TAGS = ['비만', '다이어트', '체중', '저칼로�
  * 이라 exact contains 로는 어떤 칩도 매칭되지 않았다. overlaps + 후보군으로 조회한다.
  */
 const LIFE_STAGE_DB_VALUES: Record<string, string[]> = {
-  '퍼피': ['puppy_kitten', 'puppy', 'kitten', '퍼피', '키튼', '자견', '자묘'],
-  '어덜트': ['adult', '어덜트', '성체', '성견', '성묘'],
+  '퍼피': ['puppy_kitten', 'puppy', 'kitten', '퍼피', '키튼', '자견', '자묘', '성장기(0~2개월)', '성장기(2~8개월)'],
+  '어덜트': ['adult', '어덜트', '성체', '성견', '성묘', '성견(15개월 이상)'],
   '시니어': ['senior', '시니어', '노령', '노령견', '노령묘'],
   '올스테이지': ['all', '올스테이지', '전연령'],
 };

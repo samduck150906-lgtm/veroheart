@@ -1,5 +1,4 @@
 import { Capacitor } from '@capacitor/core';
-import { Share } from '@capacitor/share';
 import { ingredientDisplayName } from '../utils/ingredientDisplay';
 import { ingredientCompatibility, ingredientCompatibilityText } from '../utils/ingredientCompatibility';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,6 +33,8 @@ import FeedingLogForm from '../components/diary/FeedingLogForm';
 import { productTypeToFeedingType } from '../components/diary/feedingConstants';
 import { generateAnalysisReport } from '../utils/analysis';
 import BottomSheet from '../components/BottomSheet';
+import ShareLink from '../components/ShareLink';
+import { useShareLink } from '../hooks/useShareLink';
 import { MaterialCompositionDetails } from '../components/MaterialCompositionDetails';
 import { NutrientEvidenceDetails } from '../components/NutrientEvidenceDetails';
 import { IngredientLabelList, IngredientLabelSummary } from '../components/IngredientLabelList';
@@ -113,6 +114,7 @@ export default function Detail() {
   const profile = isLoggedIn ? storedProfile : DEFAULT_USER_PET_PROFILE;
 
   const [logFormOpen, setLogFormOpen] = useState(false);
+  const shareLink = useShareLink();
 
   type ReviewRow = {
     id: string;
@@ -218,19 +220,7 @@ export default function Detail() {
     const url = publicUrl(`/product/${encodeURIComponent(product.id)}`);
     const display = getProductDisplayParts(product);
     const title = [display.brand, display.name].filter(Boolean).join(' ');
-    try {
-      if (Capacitor.isNativePlatform()) {
-        await Share.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
-      } else if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
-      } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        notify.success('제품 링크를 복사했습니다');
-      }
-      else notify.info('제품 링크를 복사할 수 없습니다.');
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) notify.error('제품 링크를 공유하지 못했습니다.');
-    }
+    await shareLink.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
   };
 
   if (isLoadingProducts) {
@@ -257,6 +247,7 @@ export default function Detail() {
   const compatibility = personalized ? ingredientCompatibility(product, profile) : null;
   const isFav = favorites.includes(product?.id || '');
   const productDisplay = getProductDisplayParts(product);
+  const firstLabel = product.ingredientLabelEvidence?.multipleCurrent ? undefined : product.ingredientLabelEntries?.[0];
   const brandLabel = productDisplay.brand;
   const metadata = buildProductMetadata(
     product,
@@ -744,7 +735,12 @@ export default function Detail() {
         </div>
         <div className="card" style={{ marginBottom: 12 }}>
           <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>주요 성분</h3>
-          <p style={{ margin: '4px 0' }}>첫 표시 원료 {feed.ingredientQuality.firstIngredient || '정보 없음'}</p>
+          <p style={{ margin: '4px 0' }}>첫 표시 원료 {firstLabel
+            ? ingredientDisplayName(firstLabel.rawName, firstLabel.ingredient?.nameKo, firstLabel.ingredient?.nameEn)
+            : feed.ingredientQuality.firstIngredient
+              ? ingredientDisplayName(product.ingredients[0]?.rawLabelText || feed.ingredientQuality.firstIngredient, feed.ingredientQuality.firstIngredient, product.ingredients[0]?.nameEn)
+              : '정보 없음'}</p>
+          {firstLabel && !firstLabel.traitResolved && <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>등록된 원문 표기입니다. 원료 특성은 확인 중입니다.</p>}
           <p style={{ margin: '4px 0' }}>조단백질 {product.guaranteedAnalysis?.crudeProtein != null ? `라벨 표시 ${product.guaranteedAnalysis.crudeProtein}%` : '정보 없음'}</p>
         <details>
           <summary style={{ cursor: 'pointer', fontWeight: 800, padding: '8px 0' }}>사료 성분 분석 자세히 보기</summary>
@@ -763,6 +759,8 @@ export default function Detail() {
       <VerdictCard lines={verdictLines} />
 
       <AltProductCarousel items={altCards} onOpen={(pid) => navigate(`/product/${pid}`)} />
+
+      <ShareLink url={shareLink.manualLink} onClose={shareLink.close} />
 
       {/* Bottom Sheet for Ingredient Details */}
       <BottomSheet

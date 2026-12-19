@@ -96,3 +96,15 @@ it.each(['강아지', '고양이', 'NEW', '영국1위'])('hides a generic source
 it.each(['2g 30입', '2g×30입', '(2 g x 30입)', '30 정', '12ml 5봉', '2㎏ 3통'])('removes package-only suffix %s from public names', suffix => {
   expect(normalizeProductDisplayName({ name: `고양이 사료 참치 ${suffix}` })).toBe('고양이 사료 참치');
 });
+
+it.each([
+  ['가장맛있는시간30일 어덜트 500g*3개', '가장맛있는시간30일 어덜트', '500g'],
+  ['밥이보약 영양톡톡 관절 60g (2g*30입)', '밥이보약 영양톡톡 관절', '2g'],
+  ['밥이보약 건강육포 면역 7g/ 강아지육포', '밥이보약 건강육포 면역 강아지육포', '7g'],
+  ['리커버리 리퀴드 3 x 200ml', '리커버리 리퀴드', '3x200ml'],
+  ['인도어 7+ 85g', '인도어 7+', '85g'],
+])('separates real catalog packaging in %s', (name, expected, packageText) => {
+  const display = getProductDisplayParts({ name });
+  expect(display.name).toBe(expected);
+  expect(display.meta).toContain(packageText);
+});

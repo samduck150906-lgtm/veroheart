@@ -12,14 +12,16 @@ export default function NativeAuthListener() {
   // useNavigate can change after navigation. Keep consumed launch URLs across
   // effect re-subscription so getLaunchUrl cannot send a signed-in user back.
   const consumed = useRef(new Set<string>());
+  const launchHandled = useRef(false);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let disposed = false;
     const seen = consumed.current;
     const receive = (raw: string) => {
-      if (disposed || seen.has(raw)) return;
+      if (disposed) return;
       const productPath = productPathFromNativeLink(raw);
-      if (productPath) { seen.add(raw); navigate(productPath); return; }
+      if (productPath) { navigate(productPath); return; }
+      if (seen.has(raw)) return;
       if (!readAuthCallback(raw)) return;
       const callback = toNativeCallbackUrl(raw);
       if (!callback) return;
@@ -27,8 +29,18 @@ export default function NativeAuthListener() {
       void Browser.close().catch(() => { /* Android browser closes itself on return. */ });
       navigate(`/auth/callback${new URL(callback).search}`, { replace: true });
     };
-    const listener = App.addListener('appUrlOpen', ({ url }) => receive(url));
-    void App.getLaunchUrl().then((launch) => { if (launch?.url) receive(launch.url); }).catch(() => {});
+    const listener = App.addListener('appUrlOpen', ({ url }) => {
+      if (disposed) return;
+      if (productPathFromNativeLink(url) || readAuthCallback(url)) launchHandled.current = true;
+      receive(url);
+    });
+    if (!launchHandled.current) {
+      void App.getLaunchUrl().then((launch) => {
+        if (disposed || launchHandled.current) return;
+        launchHandled.current = true;
+        if (launch?.url) receive(launch.url);
+      }).catch(() => {});
+    }
     return () => {
       disposed = true;
       void listener.then((handle) => handle.remove()).catch(() => {});

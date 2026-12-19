@@ -45,14 +45,17 @@ function removePromotions(value: string): string {
 /** Keep the original title intact; separate explicit package units for display. */
 export function splitProductPackaging(value: string): { name: string; packaging: string[] } {
   const packaging: string[] = [];
-  let name = value.replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|㎏|㎖|그램|킬로그램|밀리리터|리터)(?=$|[\s,xX×)(]|[가-힣])/gi, match => {
+  let name = value.replace(/\b\d+\s*[xX×*]\s*\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lb|㎏|㎖|그램|킬로그램|밀리리터|리터)(?=$|[\s,)(])/gi, match => {
     packaging.push(match.replace(/\s+/g, ''));
     return ' ';
-  }).replace(/(?:[xX×]\s*|\b)\d+\s*(?:개입|입|개|정|캡슐|스틱|매|팩|포|봉|통|세트|ea|pcs|box)(?=$|[\s,)(·+xX×])/gi, match => {
+  }).replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lb|㎏|㎖|그램|킬로그램|밀리리터|리터)(?=$|[\s,xX×*)(]|[가-힣]|\/(?=\s|$))(?:\/(?=\s|$))?/gi, match => {
+    packaging.push(match.replace(/[\s/]+/g, ''));
+    return ' ';
+  }).replace(/(?:[xX×*]\s*|\b)\d+\s*(?:개입|입|개|정|캡슐|스틱|매|팩|포|봉|통|세트|ea|pcs|box)(?=$|[\s,)(·+xX×*])/gi, match => {
     packaging.push(match.replace(/\s+/g, ''));
     return ' ';
   });
-  name = name.replace(/(?:\s+[xX×]\s*|\(\s*[xX×+·,\s]*\)|\[\s*\]|,\s*(?=,|$))/g, ' ')
+  name = name.replace(/(?:\s+[xX×*]\s*|\(\s*[xX×*+·,\s]*\)|\[\s*\]|,\s*(?=,|$))/g, ' ')
     .replace(/\s{2,}/g, ' ').replace(/^[\s,·-]+|[\s,·-]+$/g, '').trim();
   return { name: name.length >= 2 ? name : value.trim(), packaging: [...new Set(packaging)] };
 }

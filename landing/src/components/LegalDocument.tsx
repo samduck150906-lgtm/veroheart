@@ -37,6 +37,9 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
                     ))}
                   </ul>
                 )}
+                {sec.links?.map((link) => (
+                  <p key={link.href}><a href={link.href} className="font-semibold text-accent underline underline-offset-2">{link.label}</a></p>
+                ))}
               </div>
             </section>
           ))}
