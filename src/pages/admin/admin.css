@@ -41,12 +41,8 @@
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  background: #ffd633;
-  color: #171712;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  font-weight: 950;
+  flex-shrink: 0;
+  display: block;
 }
 
 .admin-logo-text h2 {
@@ -86,7 +82,7 @@
 }
 
 .admin-nav-link.active {
-  background: #ffd633;
+  background: #ffdd00;
   color: #171712;
   box-shadow: none;
 }
@@ -168,7 +164,7 @@
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: #ffd633;
+  background: #ffdd00;
   color: #171712;
   display: grid;
   place-items: center;
@@ -256,7 +252,7 @@
 .admin-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: #ffd633;
+  background: #ffdd00;
 }
 
 .admin-activity-item {
@@ -304,7 +300,7 @@
 .admin-btn-primary {
   border: none;
   border-radius: 12px;
-  background: #ffd633;
+  background: #ffdd00;
   color: #171712;
   display: inline-flex;
   align-items: center;
@@ -716,15 +712,15 @@
   font-size: 14px;
   font-weight: 800;
   color: #171712;
-  background: #ffd633;
+  background: #ffdd00;
   cursor: pointer;
 }
 
 .admin-auth-wordmark {
-  color: #c59d00;
-  font-size: 13px;
-  font-weight: 950;
-  letter-spacing: 0.18em;
+  display: inline-flex;
+  background: #15150f;
+  border-radius: 7px;
+  padding: 5px 8px;
   margin-bottom: 8px;
 }
 
@@ -966,15 +962,10 @@
   width: 64px;
   height: 22px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%);
-  background-size: 400% 100%;
-  animation: admin-skeleton-shimmer 1.2s ease infinite;
+  background: #e2e8f0;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
-
-@keyframes admin-skeleton-shimmer {
-  0% { background-position: 100% 50%; }
-  100% { background-position: 0 50%; }
-}
+@media (prefers-reduced-motion: reduce) { .admin-skeleton { animation: none; } }
 
 .admin-modal-sm {
   width: min(460px, 92vw);
@@ -1174,7 +1165,7 @@
 }
 
 .admin-thumb-empty {
-  background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 6px, #e2e8f0 6px, #e2e8f0 12px);
+  background: #f1f5f9;
   border-radius: 10px;
   width: 44px;
   height: 44px;

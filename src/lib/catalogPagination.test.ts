@@ -11,23 +11,28 @@ function rows(ids:string[]){
 describe('catalog pagination',()=>{
   it('shows the catalog on an empty query and returns the next raw-result offset',async()=>{
     const {searchProductsPage}=await import('./supabase');
-    mocks.rpc.mockResolvedValue({data:Array.from({length:100},(_,i)=>({product_id:`p${i}`,rank:1})),error:null});rows(['p0']);
+    mocks.rpc.mockResolvedValue({data:Array.from({length:20},(_,i)=>({product_id:`p${i}`,rank:1})),error:null});rows(['p0']);
     const result=await searchProductsPage('',undefined,[],{},0);
     expect(result.products.map(p=>p.id)).toEqual(['p0']);
-    expect(result.nextOffset).toBe(100);
+    expect(result.nextOffset).toBe(20);
     expect(mocks.rpc).toHaveBeenCalledWith('search_catalog_products',expect.objectContaining({p_query:'',p_offset:0}));
   });
-  it('can reach matches beyond the first 100 without repeating the first page',async()=>{
+  it('can reach matches beyond the first 20 without repeating the first page',async()=>{
     const {searchProductsPage}=await import('./supabase');
     mocks.rpc.mockResolvedValue({data:[{product_id:'p101',rank:1}],error:null});rows(['p101']);
-    const result=await searchProductsPage('로얄캐닌',undefined,[],{},100);
+    const result=await searchProductsPage('로얄캐닌',undefined,[],{},20);
     expect(result.products.map(p=>p.id)).toEqual(['p101']);expect(result.nextOffset).toBeNull();
-    expect(mocks.rpc).toHaveBeenCalledWith('search_catalog_products',expect.objectContaining({p_offset:100}));
+    expect(mocks.rpc).toHaveBeenCalledWith('search_catalog_products',expect.objectContaining({p_offset:20}));
   });
   it('continues past an empty filtered page to return an actual match',async()=>{
     const {searchProductsPage}=await import('./supabase');
-    mocks.rpc.mockResolvedValueOnce({data:Array.from({length:100},(_,i)=>({product_id:`p${i}`,rank:1})),error:null})
-      .mockImplementationOnce(async()=>{rows(['p101']);return {data:[{product_id:'p101',rank:1}],error:null};});rows([]);
+    let rankedPage = 0;
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'get_public_catalog_rows') return { data: null, error: { code: 'PGRST202' } };
+      if (name === 'search_catalog_products' && rankedPage++ === 0) return {data:Array.from({length:20},(_,i)=>({product_id:`p${i}`,rank:1})),error:null};
+      if (name === 'search_catalog_products') { rows(['p101']); return {data:[{product_id:'p101',rank:1}],error:null}; }
+      return {data:[],error:null};
+    });rows([]);
     const result=await searchProductsPage('사료',undefined,[],{brand:'브랜드'},0);
     expect(result.products.map(p=>p.id)).toEqual(['p101']);
     expect(result.nextOffset).toBeNull();

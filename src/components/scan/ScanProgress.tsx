@@ -16,7 +16,7 @@ export default function ScanProgress({ current }: { current: Step }) {
         const active = index === currentIndex;
         return (
           <li key={step.id} aria-current={active ? 'step' : undefined} style={{ textAlign: 'center' }}>
-            <div style={{ height: 4, borderRadius: 999, background: done || active ? '#FFD90A' : '#E8E7DF', marginBottom: 7 }} />
+            <div style={{ height: 4, borderRadius: 999, background: done || active ? '#FFDD00' : '#E8E7DF', marginBottom: 7 }} />
             <span style={{ fontSize: 11, fontWeight: active ? 800 : 650, color: active ? '#15150F' : '#89887E' }}>{step.label}</span>
           </li>
         );

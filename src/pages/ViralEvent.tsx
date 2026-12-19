@@ -92,7 +92,7 @@ export default function ViralEvent() {
             <div key={s.n} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
               <span style={{
                 width: '26px', height: '26px', borderRadius: '50%', flex: 'none',
-                background: 'var(--vr-inverse)', color: '#FFD90A', fontSize: '12.5px', fontWeight: 800,
+                background: 'var(--vr-inverse)', color: '#FFDD00', fontSize: '12.5px', fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 {s.n}

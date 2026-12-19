@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: "VeRoRo 베로로",
     locale: "ko_KR",
-    images: [{ url: "/veroro-logo.png", width: 594, height: 594, alt: "VeRoRo 베로로" }],
+    images: [{ url: "/veroro-logo.png", width: 768, height: 162, alt: "VeRoRo 베로로" }],
   },
   twitter: {
     card: "summary",
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
     images: ["/veroro-logo.png"],
   },
   icons: {
-    icon: "/veroro-logo.png",
-    apple: "/veroro-logo.png",
+    icon: "/veroro-icon-192.png",
+    apple: "/veroro-icon-192.png",
   },
 };
 

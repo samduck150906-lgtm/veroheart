@@ -110,6 +110,15 @@ try {
       ('40000000-0000-4000-8000-000000000001',0,'신선한 닭고기','30000000-0000-4000-8000-000000000001','matched'),
       ('40000000-0000-4000-8000-000000000004',0,'칠면조 생육 30%',null,'unmatched');
   `);
+  await db.exec(`UPDATE public.product_ingredient_label_sets SET source_reference='https://example.org/search-witness' WHERE id='40000000-0000-4000-8000-000000000001';
+    INSERT INTO public.ingredient_label_source_documents(source_url,document_sha256,observed_at,raw_label_text,ordered_items,evidence_note)
+      VALUES ('https://example.org/search-witness',repeat('c',64),'2026-12-19','신선한 닭고기','[{"order":0,"raw":"신선한 닭고기"}]','Synthetic search fixture');
+    INSERT INTO public.product_ingredient_label_sets(product_id,raw_label_text,source_reference,is_current)
+      VALUES ('10000000-0000-4000-8000-000000000002','검색검증용 쌀','https://example.org/search-rice',true);
+    INSERT INTO public.product_ingredient_label_items(label_set_id,display_order,raw_ingredient_text)
+      SELECT id,0,'검색검증용 쌀' FROM public.product_ingredient_label_sets WHERE product_id='10000000-0000-4000-8000-000000000002';
+    INSERT INTO public.ingredient_label_source_documents(source_url,document_sha256,observed_at,raw_label_text,ordered_items,evidence_note)
+      VALUES ('https://example.org/search-rice',repeat('d',64),'2026-12-19','검색검증용 쌀','[{"order":0,"raw":"검색검증용 쌀"}]','Synthetic search fixture');`);
   const searchIds = async (term) => (await db.query('SELECT product_id FROM public.search_catalog_products($1)', [term])).rows.map((row) => row.product_id);
   assert.deepEqual(await searchIds('GallusDomesticus'), ['10000000-0000-4000-8000-000000000001']);
   assert.deepEqual(await searchIds('닭고기'), ['10000000-0000-4000-8000-000000000001']);
@@ -117,6 +126,7 @@ try {
   assert.deepEqual(await searchIds('OryzaSativa'), ['10000000-0000-4000-8000-000000000002']);
   await db.exec('SET ROLE anon');
   assert.deepEqual(await searchIds('GallusDomesticus'), ['10000000-0000-4000-8000-000000000001']);
+  assert.deepEqual(await searchIds('칠면조'), []);
   await db.exec('RESET ROLE');
   console.log('PASS: current canonical/raw ingredient search; stale legacy excluded, empty current labels respected, anon RLS works');
   await assertProductPublication(db);

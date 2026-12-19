@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { PawIcon, ArrowRightIcon } from "@/components/icons";
+import Image from "next/image";
+import { ArrowRightIcon } from "@/components/icons";
 import { trackEvent } from "@/lib/analytics";
 const NAV_LINKS = [
   { href: "/#features", label: "베로로 소개" },
@@ -55,12 +56,7 @@ export function SiteHeader() {
           className="v3-brand"
           onClick={() => setOpen(false)}
         >
-          <span className="v3-brand-icon">
-            <PawIcon />
-          </span>
-          <span>
-            VERORO<span className="v3-brand-dot">.</span>
-          </span>
+          <Image src="/veroro-logo.png" width={118} height={25} alt="VERORO" />
         </Link>
         <nav aria-label="주요 메뉴" className="v3-desktop-nav">
           {NAV_LINKS.map((link) => (

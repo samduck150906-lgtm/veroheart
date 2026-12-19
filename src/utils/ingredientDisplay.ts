@@ -27,6 +27,30 @@ const labelTranslations: Record<string, string> = {
   'mineral mix': '미네랄 혼합물', 'minerals': '미네랄류', 'oils and fats': '유지류', 'psyllium husks and seeds': '차전자피 및 차전자', 'refined coprah oil': '정제 코프라유', 'refined palm oil (from sustainable sources)': '정제 팜유(지속가능한 공급원)',
   'refined soya oil': '정제 대두유', 'soya oil': '대두유', 'spray dried pork stock': '분무건조 돼지고기 육수', 'sunflower oil': '해바라기유', 'various sugars': '당류', 'vegetable fibres': '식물성 섬유', 'vegetable protein extracts': '식물성 단백질 추출물', 'vegetable protein isolate': '분리 식물성 단백질',
   'vitamin c': '비타민 C', 'vitamin mix': '비타민 혼합물', 'wheat': '밀', 'whey protein': '유청 단백질', 'yeasts': '효모', 'yeasts and parts thereof': '효모 및 효모 유래 원료', 'yeasts extracts (source of betaglucans)': '효모 추출물(베타글루칸 공급원)', 'zeolite': '제올라이트',
+  'あごだし': '날치 육수', 'アメリカンロブスター': '아메리칸 랍스터', 'いか': '오징어', 'いかエキス': '오징어 추출물', 'いわし': '정어리', 'うなぎ': '장어', 'うなぎエキス': '장어 추출물', 'えびエキス': '새우 추출물',
+  'かつお': '가다랑어', 'かつお節': '가다랑어포', 'かつお節エキス': '가다랑어포 추출물', 'かに': '게', 'カニエキス': '게 추출물', 'カラメル色素': '카라멜 색소', 'カロテノイド色素': '카로티노이드 색소',
+  'サーモン': '연어', 'タラバガニ': '왕게(킹크랩)', 'タンパク加水分解物': '단백질 가수분해물', 'チキンエキス': '닭고기 추출물', 'ビーフエキス': '소고기 추출물', 'ビーフエキスパウダー': '소고기 추출물 분말',
+  'ビタミンｅ': '비타민 E', 'ビタミンｅ，紅麹色素': '비타민 E, 홍국색소', 'ぶり': '방어', 'ほたてエキス': '가리비 추출물', 'ほたて貝柱': '가리비 관자', 'まぐろ': '참치', 'まぐろエキス': '참치 추출물', 'まぐろ節': '참치포',
+  'ミネラル類': '미네랄류', 'ラム': '어린 양고기', '和牛': '와규 소고기', '増粘剤（加工でん粉、増粘多糖類）': '증점제(가공 전분·증점 다당류)', '増粘剤（加工でん粉）': '증점제(가공 전분)', '増粘多糖類': '증점 다당류',
+  '増粘安定剤（加工でん粉、増粘多糖類）': '증점 안정제(가공 전분·증점 다당류)', '増粘安定剤（加工でん粉、増粘安定剤）': '증점 안정제(가공 전분·증점 안정제)', '宗田鰹': '소다 가쓰오(일본 어류 표기)', '植物性油脂': '식물성 유지류', '焼あご': '구운 날치', '甘えび': '단새우', '真鯛': '참돔',
+  '糖類（オリゴ糖等）': '당류(올리고당 등)', '紅麹色素': '홍국색소', '緑茶エキス': '녹차 추출물', '調味料（アミノ酸）': '조미료(아미노산)', '調味料（アミノ酸等）': '조미료(아미노산 등)', '馬肉': '말고기', '魚介エキス': '어패류 추출물', '鮭エキス': '연어 추출물', '鯛エキス': '도미 추출물',
+  '鰹本枯節パウダー': '가다랑어 가공 건조포 분말', '鶏肉（ささみ）': '닭고기(안심)', '鶏肉（とりささみ）': '닭고기(안심)',
+};
+
+// Some manufacturer labels contain multiple ingredients or footnotes in a
+// single imported item. Display their meaning without splitting the evidence
+// into new ingredients or attributing a label amount to an individual item.
+const compoundLabelTranslations: Record<string, string> = {
+  'minerals. *protein sources: 37 g per 100 ml.': '미네랄류 · 라벨 각주(단백질 공급원 100mL당 37g)',
+  'vegetable protein extracts*. *highly digestible ingredient sources: 45.5 g per 100 ml.': '식물성 단백질 추출물 · 라벨 각주(소화율이 높은 원료 공급원 100mL당 45.5g)',
+  '増粘安定剤(加工でん粉、増粘多糖類）、ミネラル類（na、p、cl）、調味料（アミノ酸）、ビタミンe、紅麹色素、緑茶エキス': '증점 안정제(가공 전분·증점 다당류), 미네랄류(나트륨·인·염소), 조미료(아미노산), 비타민 E, 홍국색소, 녹차 추출물',
+  '増粘安定剤（加工でん粉、増粘多糖類）ミネラル類（na、p、cl）': '증점 안정제(가공 전분·증점 다당류), 미네랄류(나트륨·인·염소)',
+  'hydrolysed cartilage (source of chondroitin). additives (per kg): nutritional additives: vitamin a: 27000 iu': '가수분해 연골(콘드로이틴 공급원) · 첨가제 표기 일부(kg당 비타민 A 27,000 IU)',
+  'e8 (selenium): 0.21 mg - technological additives: clinoptilolite of sedimentary origin: 10 g - sensory additives: tea extract (source of polyphenols): 150 mg - preservatives - antiox-': '셀레늄(E8) 0.21mg · 기술적·관능적 첨가제 및 보존료 표기(클리노프틸로라이트 10g, 차 추출물 150mg, 항산화제 표기 일부)',
+  'e8 (selenium): 0.21 mg - technological additives: clinoptilolite of sedimentary origin: 10 g - sensory additives: tea extract (source of polyphenols): 150 mg - preservatives - antiox- idants. analytical constituents: protein: 30.0% - fat content: 13.0% - crude ash: 6.5% - crude fibres: 3.5% - epa/dha: 4 g/kg. feeding instructions: see table. batch number': '첨가제·등록성분·급여방법 혼합 표기(셀레늄, 클리노프틸로라이트, 차 추출물, 보존료·항산화제 등) · 원문 확인 필요',
+  'idants.': '항산화제 표기 일부(원문 분할)',
+  'factory registration number and best before date: see information on packaging. to be stored in a cool': '원료 외 표기(공장 등록번호·유통기한·보관 방법)',
+  'dry place. for rsa: guaranteed analysis g/kg: crude protein (min) 280 - moisture (max) 110 - crude fat (min) 110 - crude fibre (max) 45 - crude ash (max) 72. product registration number: v17824 - act 36/1947. for namibia: n-ff xxxx. *l.i.p.: protein selected for its very high digestibility.': '원료 외 표기(보관 방법, 남아프리카공화국 등록성분·등록번호, 나미비아 등록번호, 소화율 관련 각주)',
 };
 
 // Exact, unambiguous bilingual entries from the existing public feed tables.
@@ -42,6 +66,8 @@ for (const row of [...standardFeed, ...standardFeed2022.items]) {
 export function ingredientDisplayName(raw: string, korean?: string, english?: string): string {
   if (!raw) return korean || english || '원료명 미확인';
   if (/[가-힣]/.test(raw)) return raw;
+  const compoundLabel = compoundLabelTranslations[raw.trim().toLowerCase().replace(/\s+/g, ' ')];
+  if (compoundLabel) return `${compoundLabel} (${raw})`;
   if (korean && /[가-힣]/.test(korean)) return `${korean} (${raw})`;
   const key = raw.trim().toLowerCase().replace(/\u00ad/g, '').replace(/^composition:\s*/, '').replace(/[.*]+$/, '').replace(/\s*\(\d+(?:\.\d+)?%\)$/, '');
   const quantifiedKey = key.replace(/:\s*\d+(?:\.\d+)?\s*(?:mg|iu)$/, '').replace(/\s*\d+(?:\.\d+)?%$/, '');

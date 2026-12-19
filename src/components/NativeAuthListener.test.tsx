@@ -50,6 +50,16 @@ describe('native deep link handling', () => {
     await act(async () => bridge.callback!({ url: 'com.veroro.app://product/fixture' }));
     expect(screen.getByRole('status').textContent).toBe('/product/fixture');
   });
+  it('can open the same product link again after navigating away without replaying a cold start', async () => {
+    const url = 'com.veroro.app://product/fixture';
+    bridge.getLaunchUrl.mockResolvedValue({ url });
+    show();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('/product/fixture'));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Home' })));
+    expect(screen.getByRole('status').textContent).toBe('/home');
+    await act(async () => bridge.callback!({ url }));
+    expect(screen.getByRole('status').textContent).toBe('/product/fixture');
+  });
   it('ignores a late cold-start result after cleanup', async () => {
     let finish: (data: { url: string }) => void;
     bridge.getLaunchUrl.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));

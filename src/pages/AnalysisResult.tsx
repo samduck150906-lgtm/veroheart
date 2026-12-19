@@ -1,3 +1,4 @@
+import { hasConfirmedIngredientSources } from '../utils/ingredientLabelCounts';
 import { normalizeProductDisplayName } from '../utils/productDisplay';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -85,7 +86,7 @@ function ReportHero({
 
   return (
     <div className="vr-bleed" style={{ background: 'var(--vr-inverse)', padding: '24px 16px 28px', color: 'var(--vr-on-inverse)' }}>
-      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#FFD90A', letterSpacing: '.05em' }}>분석 리포트</div>
+      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#FFDD00', letterSpacing: '.05em' }}>분석 리포트</div>
       <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>{scopeLabel} 등급 · 종합 영양 적합성 보장 아님</div>
       <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-.03em', marginTop: 5, lineHeight: 1.3 }}>{productName}</div>
 
@@ -94,7 +95,7 @@ function ReportHero({
           <svg width="118" height="118" viewBox="0 0 118 118" style={{ transform: 'rotate(-90deg)' }}>
             <circle cx="59" cy="59" r={r} fill="none" stroke="#2C2C24" strokeWidth="11" />
             <circle
-              cx="59" cy="59" r={r} fill="none" stroke="#FFD90A" strokeWidth="11" strokeLinecap="round"
+              cx="59" cy="59" r={r} fill="none" stroke="#FFDD00" strokeWidth="11" strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={offset}
               style={{ animation: `vRing 1.1s cubic-bezier(.2,.8,.2,1)` }}
@@ -116,7 +117,7 @@ function ReportHero({
                   flex: 1, textAlign: 'center', padding: '5px 0', borderRadius: 7,
                   fontSize: 11.5, fontWeight: 800,
                   color: g === grade ? '#15150F' : '#77776B',
-                  background: g === grade ? '#FFD90A' : '#2C2C24',
+                  background: g === grade ? '#FFDD00' : '#2C2C24',
                 }}
               >
                 {g}
@@ -247,7 +248,8 @@ export default function AnalysisResult() {
   // Reuse the detail page's loaded/registered-evidence distinction without
   // promoting stored analysis readiness or changing score eligibility.
   const readinessStatus = display?.analysisReadiness.status ?? 'unavailable';
-  const readinessText = product && (readinessStatus === 'unavailable' ||
+  const sourceComplete = Boolean(product && readinessStatus !== 'blocked' && hasConfirmedIngredientSources(product));
+  const readinessText = sourceComplete ? '전체 표시 원료 확인 완료' : product && (readinessStatus === 'unavailable' ||
     (readinessStatus === 'ready' && product.ingredientDataLoaded === false))
     ? describeIngredientAvailability(product).detail
     : display ? analysisReadinessNotice(display.analysisReadiness) : analysisReadinessCopy(readinessStatus);
@@ -270,11 +272,11 @@ export default function AnalysisResult() {
       ? buildAllergyDisplayState(breakdown, profile.name || '우리 아이', {
           hasIngredientData: ingredients.length + (product?.unknownIngredientTerms?.length ?? 0) > 0,
           hasAllergyProfile: hasPetProfile,
-          analysisStatus: display?.analysisReadiness.status,
+          analysisStatus: sourceComplete ? 'ready' : display?.analysisReadiness.status,
           unknownIngredientTerms: product?.unknownIngredientTerms,
         })
       : null,
-    [breakdown, profile.name, ingredients.length, hasPetProfile, display, product],
+    [breakdown, profile.name, ingredients.length, hasPetProfile, display, product, sourceComplete],
   );
 
   // ── Phase 2 별칭 관찰(기본 OFF) ──

@@ -2,7 +2,7 @@
 
 :root {
   /* Toss-like Colors */
-  --primary: #FEE500; /* Yellow */
+  --primary: #FFDD00; /* Brand yellow */
   --primary-dark: #E5CE00; 
   --secondary: #F2F4F6; /* Toss light grey background */
   --accent: #FF5A5F; 
@@ -12,7 +12,7 @@
   --text-light: #B0B8C1;
   
   --bg-color: #FFFFFF;
-  --bg-gradient: #F2F4F6;
+  --app-background: #F2F4F6;
   
   /* Traffic Light Colors */
   --safe: #3182F6;    /* Toss Blue */
@@ -63,7 +63,6 @@
 
   /* Skeleton shimmer 색 */
   --skeleton-base: #EEF1F4;
-  --skeleton-sheen: #F7F9FB;
 
   /* ── Elevation & surface (이전엔 참조만 되고 정의가 없어 그림자/배경이 렌더링되지 않던 토큰) ── */
   --surface-elevated: #FFFFFF;
@@ -101,7 +100,6 @@
   --pdp-neutral-fg: #CBD5E1; --pdp-neutral-bg: rgba(148,163,184,.16);
 }
 :root[data-theme="dark"] .pdp-skel { background: #232B36; }
-:root[data-theme="dark"] .pdp-skel::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); }
 
 /* ── Dark theme tokens (data-theme="dark"에서만 적용, 앱 전면 적용은 후속) ── */
 :root[data-theme="dark"] {
@@ -115,7 +113,6 @@
   --caution-strong: #F5C24B; --caution-bg: #2A2410; --caution-line: rgba(245,194,75,.30);
   --danger-strong: #FF6B75;  --danger-bg: #2A1416;  --danger-line: rgba(255,107,117,.30);
   --skeleton-base: #232A33;
-  --skeleton-sheen: #2C343E;
   --surface-elevated: #161A20;
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
   --shadow-card-hover: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
@@ -129,7 +126,7 @@
   --text-muted: #A7B0BC;
   --text-light: #7C8896;
   --bg-color: #161A20;
-  --bg-gradient: #0E1217;
+  --app-background: #0E1217;
 }
 
 /* ── Dark: 셸 크롬(반투명 흰색으로 하드코딩된 곳) 오버라이드 ── */
@@ -153,40 +150,22 @@
   background: #DFE4EB;
   border-radius: 12px;
 }
-.pdp-skel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
-  animation: pdp-shimmer 1.4s infinite;
-}
-@keyframes pdp-shimmer { 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) {
-  .pdp-skel::after { animation: none; }
-}
+.pdp-skel { animation: skeleton-pulse 1.4s ease-in-out infinite; }
 
-/* ── Skeleton shimmer (vero) ── */
+/* ── Skeleton loading ── */
 .vero-skeleton {
   position: relative;
   overflow: hidden;
   background: var(--skeleton-base);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
-.vero-skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
-  animation: veroShimmer 1.2s ease-in-out infinite;
-}
-@keyframes veroShimmer { 100% { transform: translateX(100%); } }
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
 
 .vero-spin { animation: veroSpin 0.9s linear infinite; }
 @keyframes veroSpin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .vero-skeleton::after { animation: none; }
+  .pdp-skel, .vero-skeleton, .skeleton, .skeleton-text, .skeleton-circle { animation: none !important; }
   .vero-spin { animation-duration: 1.6s; }
 }
 
@@ -199,7 +178,7 @@
 }
 
 body {
-  background: var(--bg-gradient);
+  background: var(--app-background);
   color: var(--text-dark);
   line-height: 1.5;
   display: flex;
@@ -275,10 +254,6 @@ h1, h2, h3, h4, h5, h6 {
   to { opacity: 1; transform: scale(1); }
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
@@ -637,25 +612,22 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Skeleton Loading */
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background: var(--skeleton-base);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
   border-radius: var(--border-radius-sm);
 }
 
 .skeleton-text {
   height: 14px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background: var(--skeleton-base);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .skeleton-circle {
   border-radius: 50%;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background: var(--skeleton-base);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 /* Badge */
@@ -719,7 +691,7 @@ h1, h2, h3, h4, h5, h6 {
 /* Divider */
 .divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.35), transparent);
+  background: var(--line);
   margin: 24px 0;
 }
 
@@ -1227,20 +1199,9 @@ button:active {
   padding: 20px 18px;
   border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(135deg, #1C1917 0%, #44403C 100%);
+  background: var(--vr-inverse);
   color: #FFFBEB;
   box-shadow: 0 18px 40px -18px rgba(28, 25, 23, 0.45);
-}
-.deal-card::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.22) 0%, transparent 70%);
-  pointer-events: none;
 }
 .deal-badge {
   display: inline-flex;
@@ -1480,9 +1441,7 @@ button:active {
   overflow: hidden;
   padding: 20px 18px;
   border-radius: 22px;
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgba(254, 229, 0, 0.18) 0%, transparent 52%),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid rgba(28, 25, 23, 0.08);
   box-shadow: var(--shadow-card);
 }
@@ -1686,7 +1645,7 @@ button:active {
   position: absolute;
   inset: -6px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(234, 179, 8, 0.25) 0%, transparent 70%);
+  background: var(--vr-yellow-soft);
   z-index: -1;
 }
 .bottom-nav-item .bottom-nav-icon-wrap svg {
@@ -1801,7 +1760,7 @@ button:active {
   padding: 22px;
   border-radius: 22px;
   border: 1px solid #e2e8f0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.98) 100%);
+  background: #fff;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 14px 28px rgba(15, 23, 42, 0.05);
 }
 
@@ -1964,9 +1923,9 @@ button:active {
 }
 
 .admin-btn-primary {
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  box-shadow: 0 14px 28px rgba(79, 70, 229, 0.25);
+  color: #15150f;
+  background: #ffdd00;
+  box-shadow: 0 8px 18px rgba(21, 21, 15, 0.12);
 }
 
 .admin-btn-secondary {

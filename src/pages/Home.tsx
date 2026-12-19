@@ -105,7 +105,6 @@ export default function Home() {
       <button
         type="button"
         onClick={() => navigate('/scan')}
-        className="vr-sheen"
         style={{
           width: '100%', border: 'none', textAlign: 'left', cursor: 'pointer',
           background: 'var(--vr-yellow)', borderRadius: '20px', padding: '20px',
@@ -116,7 +115,7 @@ export default function Home() {
           width: '52px', height: '52px', borderRadius: '15px', background: '#15150F', flex: 'none',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFDD00" strokeWidth="2" strokeLinecap="round" aria-hidden>
             <path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3" />
             <path d="M7 8v8M11 8v8M15 8v8M18 8v8" strokeWidth="1.6" />
           </svg>
@@ -355,7 +354,7 @@ export default function Home() {
         }}
       >
         <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#FFD90A', letterSpacing: '0.04em' }}>성향 테스트</span>
+          <span style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#FFDD00', letterSpacing: '0.04em' }}>성향 테스트</span>
           <span style={{ display: 'block', fontSize: '17px', fontWeight: 800, color: 'var(--vr-on-inverse)', letterSpacing: '-0.03em', marginTop: '3px' }}>
             우리 아이 성향 테스트 8문항
           </span>
@@ -363,7 +362,7 @@ export default function Home() {
             관찰한 행동을 정리해 보세요 · 영양 적합성 판정과는 별개입니다
           </span>
         </span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFDD00" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
           <path d="M9 6l6 6-6 6" />
         </svg>
       </button>

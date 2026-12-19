@@ -1,3 +1,4 @@
+import { CATALOG_RESULT_PAGE_SIZE } from './catalogPagination';
 import { loadLabelComparisons } from './labelComparisonRead';
 import { createClient } from '@supabase/supabase-js';
 import { ownedPhotoPath } from '../../supabase/functions/_shared/accountStorage';
@@ -314,6 +315,15 @@ export async function getProductDetail(productId: string): Promise<Product | nul
   // anon statement deadline; list rows retain identity, raw label and risk data.
   if (!isSupabaseConfigured) throw new ProductQueryError('configuration');
   return productQueryWithDeadline(async signal => {
+  const fast = await supabase.rpc('get_public_product_detail', {
+    p_product_id: productId, p_verified_only: publicProductReviewStatuses().length === 1,
+  });
+  if (!fast.error && fast.data && Object.hasOwn(fast.data, 'product')) {
+    const row = (fast.data as { product: SupabaseProductRow | null }).product;
+    if (row === null) return null;
+    return (await withLabelComparisons([mapProductFromSupabaseRow(row)]))[0];
+  }
+  if (fast.error && !['PGRST202', '42883'].includes(fast.error.code ?? '')) throw classifyProductQueryError(fast.error);
   const { data, error } = await queryVisibleProducts((withVisibilityFilter) => {
     let builder = supabase
       .from('products')
@@ -356,13 +366,27 @@ export async function getProductDetail(productId: string): Promise<Product | nul
   });
 }
 
+async function loadConfirmedCatalogRows(ids: string[], filters: Record<string, unknown> = {}): Promise<SupabaseProductRow[] | null> {
+  const result = await productQueryWithDeadline(() => supabase.rpc('get_public_catalog_rows', {
+    p_product_ids: ids, p_verified_only: publicProductReviewStatuses().length === 1, p_filters: filters,
+  }));
+  if (!result.error && result.data && Object.hasOwn(result.data, 'products')) {
+    return asProductRows((result.data as { products: unknown }).products);
+  }
+  if (result.error && !['PGRST202', '42883'].includes(result.error.code ?? '')) throw classifyProductQueryError(result.error);
+  return null;
+}
+
 /** Revalidate saved/recent IDs against the public catalog with full scoring evidence. */
 export async function getVisibleProductsByIds(ids: string[]): Promise<Product[]> {
   const uniqueIds = [...new Set(ids.filter(Boolean))];
   if (uniqueIds.length === 0) return [];
   if (!isSupabaseConfigured) throw new Error('제품을 조회할 수 없습니다. 연결을 확인해 주세요.');
   const rows: SupabaseProductRow[] = [];
-  for (let offset = 0; offset < uniqueIds.length; offset += 100) {
+  for (let offset = 0; offset < uniqueIds.length; offset += CATALOG_RESULT_PAGE_SIZE) {
+    const batch = uniqueIds.slice(offset, offset + CATALOG_RESULT_PAGE_SIZE);
+    const fastRows = await loadConfirmedCatalogRows(batch);
+    if (fastRows !== null) { rows.push(...fastRows); continue; }
     const { data, error } = await queryVisibleProducts((withVisibilityFilter) => {
       let builder = supabase.from('products').select(`
         id, name, display_name, variant_name, net_weight_text, slug, catalog_source, analysis_status, catalog_source_url, catalog_source_note, requires_veterinary_guidance,
@@ -383,7 +407,7 @@ export async function getVisibleProductsByIds(ids: string[]): Promise<Product[]>
           )
         ),
         nutritional_profiles (crude_protein, crude_fat, crude_fiber, crude_ash, moisture, calcium, phosphorus)
-      `).in('id', uniqueIds.slice(offset, offset + 100));
+      `).in('id', batch);
       if (withVisibilityFilter) builder = builder.eq('is_visible', true).in('verification_status', publicProductReviewStatuses());
       return builder;
     });
@@ -461,8 +485,8 @@ export const DIET_HEALTH_TAGS = ['비만', '다이어트', '체중', '저칼로�
  * 이라 exact contains 로는 어떤 칩도 매칭되지 않았다. overlaps + 후보군으로 조회한다.
  */
 const LIFE_STAGE_DB_VALUES: Record<string, string[]> = {
-  '퍼피': ['puppy_kitten', 'puppy', 'kitten', '퍼피', '키튼', '자견', '자묘'],
-  '어덜트': ['adult', '어덜트', '성체', '성견', '성묘'],
+  '퍼피': ['puppy_kitten', 'puppy', 'kitten', '퍼피', '키튼', '자견', '자묘', '성장기(0~2개월)', '성장기(2~8개월)'],
+  '어덜트': ['adult', '어덜트', '성체', '성견', '성묘', '성견(15개월 이상)'],
   '시니어': ['senior', '시니어', '노령', '노령견', '노령묘'],
   '올스테이지': ['all', '올스테이지', '전연령'],
 };
@@ -600,6 +624,14 @@ export async function searchProductsPage(
   if (!isSupabaseConfigured) return { products: [], nextOffset: null };
   const normalizedQuery = query.trim();
   const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
+  let healthOverlap: string[] = (filters.healthConcerns || []).flatMap((concern) => [
+    concern,
+    ...(HEALTH_CONCERN_DB_TOKENS[concern] ?? []),
+  ]);
+  if (filters.dietPreset) {
+    healthOverlap = [...healthOverlap, ...DIET_HEALTH_TAGS];
+  }
+  healthOverlap = [...new Set(healthOverlap)];
   const buildProductQuery = (withVisibilityFilter: boolean, productIds: string[] | null) => {
     let builder = supabase.from('products').select(`
       id, name, display_name, variant_name, net_weight_text, slug, catalog_source, analysis_status, catalog_source_url, catalog_source_note, requires_veterinary_guidance,
@@ -654,14 +686,6 @@ export async function searchProductsPage(
       builder = builder.eq('brand_name', filters.brand);
     }
 
-    let healthOverlap: string[] = (filters.healthConcerns || []).flatMap((concern) => [
-      concern,
-      ...(HEALTH_CONCERN_DB_TOKENS[concern] ?? []),
-    ]);
-    if (filters.dietPreset) {
-      healthOverlap = [...healthOverlap, ...DIET_HEALTH_TAGS];
-    }
-    healthOverlap = [...new Set(healthOverlap)];
     if (healthOverlap.length > 0) {
       builder = builder.overlaps('product_health_concerns', healthOverlap);
     }
@@ -677,7 +701,7 @@ export async function searchProductsPage(
     p_query: normalizedQuery,
     p_category: category && category !== '전체' ? category : null,
     p_pet_type: filters.targetPetType || null,
-    p_limit: 100,
+    p_limit: CATALOG_RESULT_PAGE_SIZE,
     p_offset: safeOffset,
     p_sort: filters.sort ?? 'relevance',
   }));
@@ -705,17 +729,23 @@ export async function searchProductsPage(
     throw new ProductQueryError('configuration');
   } else {
     const rankedIds = rankedRows.map((row) => row.product_id).filter(Boolean);
-    nextOffset = rankedIds.length === 100 ? safeOffset + 100 : null;
+    nextOffset = rankedIds.length === CATALOG_RESULT_PAGE_SIZE ? safeOffset + CATALOG_RESULT_PAGE_SIZE : null;
     if (rankedIds.length === 0) return { products: [], nextOffset: null };
     rankById = new Map(rankedIds.map((id, index) => [id, index]));
 
-    const { data, error } = await queryVisibleProducts((withVisibilityFilter) =>
-      buildProductQuery(withVisibilityFilter, rankedIds),
-    );
-    if (error) {
-      throw new Error('제품 정보를 불러오지 못했습니다.');
+    const fastRows = await loadConfirmedCatalogRows(rankedIds, {
+      category: category === '전체' ? undefined : category,
+      species: filters.targetPetType?.toLowerCase(),
+      subCategory: filters.subCategory, formulation: filters.formulation, brand: filters.brand,
+      lifeStages: filters.targetLifeStage ? LIFE_STAGE_DB_VALUES[filters.targetLifeStage] ?? [filters.targetLifeStage] : [],
+      healthConcerns: healthOverlap,
+    });
+    if (fastRows !== null) rows = fastRows;
+    else {
+      const { data, error } = await queryVisibleProducts((withVisibilityFilter) => buildProductQuery(withVisibilityFilter, rankedIds));
+      if (error) throw new Error('제품 정보를 불러오지 못했습니다.');
+      rows = asProductRows(data);
     }
-    rows = asProductRows(data);
   }
 
   const mappedProducts = await withLabelComparisons(rows.map(mapProductFromSupabaseRow));

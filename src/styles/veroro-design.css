@@ -11,7 +11,7 @@
   --vr-inverse: #15150F;
   --vr-on-inverse: #FFFFFF;
   --vr-on-inverse-sub: #A5A596;
-  --vr-yellow: #FFD90A;       /* YEL */
+  --vr-yellow: #FFDD00;       /* Brand yellow */
   --vr-yellow-ink: #6B5C00;   /* 노랑 위 보조 텍스트 */
   --vr-yellow-deep: #8A7400;  /* 노랑 계열 링크/강조 */
   --vr-yellow-soft: #FFF7D1;
@@ -53,7 +53,7 @@
 
   /* ── 레거시 시맨틱 토큰 재타게팅 ──
      기존 화면 대부분이 아래 토큰을 참조하므로, 여기서 한 번에 새 팔레트로 전환된다. */
-  --primary: #FFD90A;
+  --primary: var(--vr-yellow);
   --primary-dark: #8A7400;
   --secondary: #F7F6F1;
   --accent: #C2302B;
@@ -63,7 +63,7 @@
   --text-light: #A5A596;
 
   --bg-color: #FFFFFF;
-  --bg-gradient: #EDEBE4;
+  --app-background: #EDEBE4;
 
   --safe: #0E8A46;
   --warning: #B4780A;
@@ -90,7 +90,6 @@
   --grade-f: #C2302B;
 
   --skeleton-base: #F1EFE8;
-  --skeleton-sheen: #FAF9F5;
 
   --shadow-sm: 0 2px 10px rgba(21, 21, 15, 0.04);
   --shadow-md: 0 10px 30px rgba(21, 21, 15, 0.07);
@@ -138,7 +137,7 @@
   --vr-ink-2: #2C2C24;
   --vr-yellow-soft: #33290A;
   --vr-yellow-tint: #221E0B;
-  --vr-yellow-deep: #FFD90A;
+  --vr-yellow-deep: #FFDD00;
 
   --vr-grade-a-bg: rgba(14, 138, 70, .18);
   --vr-grade-b-bg: rgba(94, 143, 20, .18);
@@ -158,7 +157,7 @@
   --text-muted: #A5A596;
   --text-light: #8A8A7C;
   --bg-color: #121210;
-  --bg-gradient: #0A0A08;
+  --app-background: #0A0A08;
 
   --surface: #121210;
   --surface-alt: #1D1D17;
@@ -175,7 +174,7 @@
   --danger-strong: #F0776F; --danger-bg: rgba(194, 48, 43, .18); --danger-line: rgba(240, 119, 111, .3);
   --grade-a: #4FCB86; --grade-b: #A5C95F; --grade-c: #E8B451; --grade-d: #EE8B54; --grade-f: #F0776F;
 
-  --skeleton-base: #23231C; --skeleton-sheen: #2E2E25;
+  --skeleton-base: #23231C;
 
   --pdp-ink: #F4F3EC;
   --pdp-ink-muted: #C3C2B6;
@@ -211,7 +210,6 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes vSheet  { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes vFade   { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vRing   { from { stroke-dashoffset: 314; } to { stroke-dashoffset: 38; } }
-@keyframes vSheen  { 0% { transform: translateX(-120%); } 100% { transform: translateX(220%); } }
 @keyframes vBlink  { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 
 .vr-anim-fade  { animation: vFade .25s; }
@@ -219,7 +217,7 @@ h1, h2, h3, h4, h5, h6 {
 .vr-anim-sheet { animation: vSheet .3s cubic-bezier(.2, .8, .2, 1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vr-anim-fade, .vr-anim-up, .vr-anim-sheet, .vr-sheen::before,
+  .vr-anim-fade, .vr-anim-up, .vr-anim-sheet,
   .vr-blink, .vr-pulse, .vr-laser { animation: none !important; }
 }
 
@@ -450,16 +448,6 @@ h1, h2, h3, h4, h5, h6 {
 }
 .vr-rail::-webkit-scrollbar { width: 0; height: 0; }
 
-/* 노랑 CTA 위를 지나가는 하이라이트 */
-.vr-sheen { position: relative; overflow: hidden; }
-.vr-sheen::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%);
-  animation: vSheen 3.4s ease-in-out infinite;
-  pointer-events: none;
-}
 .vr-pulse { animation: vPulse 2s infinite; }
 .vr-blink { animation: vBlink 1.6s infinite; }
 .vr-laser { animation: vLaser 1.5s ease-in-out infinite; }

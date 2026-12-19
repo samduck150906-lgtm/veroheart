@@ -106,7 +106,7 @@ export default function AdminAuthGuard({ children }: AdminAuthGuardProps) {
   if (isLoading) {
     return (
       <div className="admin-auth-page">
-        <Loader2 size={40} style={{ animation: 'spin 1s linear infinite', color: '#FFD633' }} />
+        <Loader2 size={40} style={{ animation: 'spin 1s linear infinite', color: '#FFDD00' }} />
         <p style={{ marginTop: '14px', color: '#cbd5e1', fontWeight: 700 }}>인증 확인 중...</p>
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -132,7 +132,7 @@ export default function AdminAuthGuard({ children }: AdminAuthGuardProps) {
             <ShieldCheck size={36} color="#171712" />
           </div>
 
-          <div className="admin-auth-wordmark">VERORO</div>
+          <div className="admin-auth-wordmark"><img src="/veroro-logo.png" width="100" height="21" alt="VERORO" /></div>
           <h1>Admin Console</h1>
           <p>관리자 계정으로 로그인하세요.</p>
           <p style={{ marginTop: '-8px' }}>추가 가입은 불가하며 지정된 관리자만 로그인할 수 있습니다.</p>

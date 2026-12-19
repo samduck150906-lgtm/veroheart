@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const api = vi.hoisted(() => ({ from: vi.fn() }));
+const api = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => api }));
 beforeEach(() => {
-  vi.resetModules(); api.from.mockReset();
+  vi.resetModules(); api.from.mockReset(); api.rpc.mockReset().mockResolvedValue({data:null,error:{code:'PGRST202',message:'missing RPC'}});
   vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co'); vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon');
 });
 afterEach(() => vi.unstubAllEnvs());

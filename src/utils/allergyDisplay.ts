@@ -106,7 +106,6 @@ export function buildAllergyDisplayState(
   }
 
   if (options.analysisStatus === 'partial' || (options.unknownIngredientTerms?.length ?? 0) > 0) {
-    const examples = (options.unknownIngredientTerms ?? []).slice(0, 3);
     return {
       level: 'unknown',
       shortText: '부분 분석',
@@ -115,9 +114,7 @@ export function buildAllergyDisplayState(
       notice: {
         badge: '부분 분석',
         title: '확인되지 않은 원료가 있어 부분 분석만 제공합니다',
-        description: examples.length > 0
-          ? `아직 확인되지 않은 원료: ${examples.join(', ')}`
-          : '확인된 원료의 주의 항목은 표시했지만, 제품 전체가 안전하다고 판단할 수는 없습니다.',
+        description: '제품 원료 전체 대조가 필요합니다.',
       },
     };
   }

@@ -826,6 +826,21 @@ export async function uploadProductImage(file: File, productId?: string): Promis
 
 // ─── 미매칭 성분 큐 ──────────────────────────────────────────────────────────
 
+export interface IngredientReviewQueueRow {
+  id: string;
+  name: string;
+  brand_name: string | null;
+  analysis_status: string;
+  label_id: string | null;
+  source_reference: string | null;
+  reason: string;
+  items: Array<{ id: string; raw: string; status: string }>;
+}
+
+export function fetchIngredientReviewQueue(page: number, pageSize: number, query: string) {
+  return adminWrite<Paged<IngredientReviewQueueRow>>('listIngredientReviewQueue', { page, pageSize, query });
+}
+
 export interface UnmatchedListParams {
   page: number;
   pageSize: number;
@@ -839,30 +854,7 @@ export async function fetchUnmatchedPage({
   status,
   search,
 }: UnmatchedListParams): Promise<Paged<UnmatchedIngredientRow>> {
-  const from = Math.max(0, (page - 1) * pageSize);
-  let builder = supabase
-    .from('unmatched_ingredients')
-    .select(
-      'id, raw_name, normalized_name, occurrences, status, created_at, last_seen_at, review_note, reviewed_by, reviewed_at, mapped_ingredient_id, sample_product_id',
-      { count: 'exact' },
-    )
-    .order('occurrences', { ascending: false })
-    .order('last_seen_at', { ascending: false })
-    .range(from, from + pageSize - 1);
-
-  if (status !== 'all') {
-    // 과거 데이터의 'resolved' 도 매핑 완료로 함께 본다.
-    builder = status === 'mapped' ? builder.in('status', ['mapped', 'resolved']) : builder.eq('status', status);
-  }
-  const q = (search ?? '').trim();
-  if (q) {
-    const pattern = toOrIlikePattern(q);
-    builder = builder.or(`raw_name.ilike.${pattern},normalized_name.ilike.${pattern}`);
-  }
-
-  const { data, count, error } = await builder;
-  if (error) throw new Error(error.message);
-  return { rows: (data ?? []) as UnmatchedIngredientRow[], total: count ?? 0 };
+  return adminWrite<Paged<UnmatchedIngredientRow>>('listUnmatchedIngredients', { page, pageSize, status, query: search });
 }
 
 export async function mapUnmatchedIngredient(

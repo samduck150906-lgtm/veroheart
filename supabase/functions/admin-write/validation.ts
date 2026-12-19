@@ -55,6 +55,8 @@ export const ALLOWED_ACTIONS = new Set([
   'saveIngredient',
   'deleteIngredient',
   'ingredientUsage',
+  'listIngredientReviewQueue',
+  'listUnmatchedIngredients',
   'mapUnmatchedIngredient',
   'ignoreUnmatchedIngredient',
   'reopenUnmatchedIngredient',

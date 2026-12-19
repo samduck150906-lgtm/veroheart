@@ -97,9 +97,9 @@ const AdminLayout: React.FC = () => {
       )}
       <aside className={`admin-sidebar ${mobileOpen ? 'open' : ''}`} aria-label="관리자 메뉴">
         <div className="admin-logo-wrap">
-          <div className="admin-logo-badge" aria-hidden="true">V</div>
+          <img className="admin-logo-badge" src="/veroro-mark-192.png" alt="" aria-hidden="true" />
           <div className="admin-logo-text">
-            <h2>VERORO</h2>
+            <h2><img src="/veroro-logo.png" width="100" height="21" alt="VERORO" /></h2>
             <p>Admin Console</p>
           </div>
           <button type="button" className="admin-sidebar-close" aria-label="메뉴 닫기" onClick={() => setMobileOpen(false)}>

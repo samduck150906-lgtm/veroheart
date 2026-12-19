@@ -42,13 +42,13 @@ describe('public app language and actions', () => {
     expect(display.label).not.toContain('없');
     expect(display.detail).toContain('원료');
   });
-  it('does not claim raw unmatched ingredients are missing in allergy notices', () => {
+  it('keeps unresolved raw names out of allergy notices', () => {
     const display = buildAllergyDisplayState({ allergyHits: [], allergyCautions: [] }, '로니', {
       hasIngredientData: false, hasAllergyProfile: true, analysisStatus: 'partial',
       unknownIngredientTerms: rawProduct.unknownIngredientTerms,
     });
     expect(display.unknownReason).toBe('partial_ingredients');
     expect(display.notice?.title).not.toContain('없');
-    expect(display.notice?.description).toContain('신선한 연어');
+    expect(display.notice?.description).not.toContain('신선한 연어');
   });
 });
