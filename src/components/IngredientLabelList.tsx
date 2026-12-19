@@ -24,7 +24,9 @@ export function IngredientLabelList({ product, profile, onOpen }: { product: Pro
       rawName,sourceVerified:false,traitResolved:false,ingredient:null})),
   ];
   const readiness = productAnalysisReadiness(product);
-  return <div><p role="status">{readiness.status === 'ready' ? '전체 라벨 대조 완료' : analysisReadinessNotice(readiness)}</p>{entries.map(entry => {
+  const counts = ingredientLabelCounts(product);
+  const sourceComplete = counts.declared > 0 && counts.sourceConfirmed === counts.declared && counts.traitsResolved === counts.declared && entries.every(entry => entry.ingredient && entry.traitResolved);
+  return <div><p role="status">{readiness.status === 'ready' ? '전체 라벨 대조 완료' : sourceComplete && readiness.status !== 'blocked' ? '전체 표시 원료 확인 완료' : analysisReadinessNotice(readiness)}</p>{entries.map(entry => {
     const ingredient=entry.ingredient;
     if (!entry.traitResolved) return null;
     if (!ingredient) return <div key={entry.id} style={{ padding:14,marginBottom:10,borderRadius:12,background:'var(--surface-alt)',lineHeight:1.6 }}>
