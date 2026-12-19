@@ -1,20 +1,23 @@
 import type { Product, UserPetProfile } from '../types';
 import { isRealPetProfile, resolveProductDisplayVerdict } from '../utils/displayVerdict';
 import { searchProductsPage } from './supabase';
+import { ingredientCompatibility } from '../utils/ingredientCompatibility';
 import { PUBLIC_SCORES_ENABLED } from '../analysis/scorePublicationPolicy';
 
 export const HOME_RECOMMENDATION_MIN_SCORE = 90;
 const HOME_RECOMMENDATION_LIMIT = 3;
 
 export function selectHomeRecommendations(products: Product[], profile: UserPetProfile) {
-  if (!PUBLIC_SCORES_ENABLED || !isRealPetProfile(profile)) return [];
+  if (!isRealPetProfile(profile)) return [];
   const species = profile.species === 'Cat' ? 'cat' : 'dog';
   return [...new Map(products.map((product) => [product.id, product])).values()]
     .filter((product) => !product.requiresVeterinaryGuidance &&
       (product.targetPetType === species || product.targetPetType === 'all'))
-    .map((product) => ({ product, verdict: resolveProductDisplayVerdict(product, profile) }))
-    .filter(({ verdict }) => verdict.canShowScore && verdict.score >= HOME_RECOMMENDATION_MIN_SCORE)
-    .sort((a, b) => b.verdict.score - a.verdict.score || a.product.id.localeCompare(b.product.id))
+    .map((product) => ({ product, verdict: resolveProductDisplayVerdict(product, profile), compatibility: PUBLIC_SCORES_ENABLED ? null : ingredientCompatibility(product, profile) }))
+    .filter(({ verdict, compatibility }) => PUBLIC_SCORES_ENABLED
+      ? verdict.canShowScore && verdict.score >= HOME_RECOMMENDATION_MIN_SCORE
+      : compatibility !== null && !compatibility.partial && compatibility.percent >= HOME_RECOMMENDATION_MIN_SCORE && verdict.confirmedWarnings.length === 0)
+    .sort((a, b) => (b.compatibility?.percent ?? b.verdict.score) - (a.compatibility?.percent ?? a.verdict.score) || a.product.id.localeCompare(b.product.id))
     .slice(0, HOME_RECOMMENDATION_LIMIT);
 }
 
@@ -29,7 +32,7 @@ export async function loadHomeRecommendations(
   profile: UserPetProfile,
   isCancelled: () => boolean = () => false,
 ): Promise<HomeRecommendation[]> {
-  if (!PUBLIC_SCORES_ENABLED || !isRealPetProfile(profile)) return [];
+  if (!isRealPetProfile(profile)) return [];
   let offset = 0;
   let recommendations: HomeRecommendation[] = [];
   while (!isCancelled()) {

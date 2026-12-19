@@ -185,7 +185,7 @@ describe('Profile navigation and account settings', () => {
   it('opens real account details from the account row instead of leaving it inert', async () => {
     h.currentUser.mockResolvedValueOnce({ id: 'owner', email: 'owner@example.com', phone: '+821012345678', user_metadata: { nickname: '이전닉네임' }, app_metadata: { provider: 'email', providers: ['email'] } });
     mount();
-    fireEvent.click(screen.getByRole('link', { name: /로그인한 계정을 관리합니다/ }));
+    fireEvent.click(screen.getByRole('link', { name: /계정·설정/ }));
     expect(await screen.findByText('owner@example.com')).toBeTruthy();
     expect(screen.getByText('가입닉네임')).toBeTruthy();
     expect(screen.queryByText('이전닉네임')).toBeNull();
@@ -304,11 +304,11 @@ describe('Profile navigation and account settings', () => {
     expect(screen.getByText('next@example.com')).toBeTruthy();
   });
 
-  it('runs pending-photo cleanup without invoking account deletion', async () => {
+  it('keeps the account deletion link without exposing pending photo maintenance', async () => {
     mount('/profile?tab=account');
     await screen.findByText('owner@example.com');
-    fireEvent.click(screen.getByRole('button', { name: '삭제 대기 사진 정리 다시 시도' }));
-    expect((await screen.findByRole('status')).textContent).toContain('사진 정리를 완료');
-    expect(h.manageAccount).toHaveBeenCalledExactlyOnceWith('cleanup-photos');
+    expect(screen.queryByRole('button', { name: '삭제 대기 사진 정리 다시 시도' })).toBeNull();
+    expect(screen.getByRole('link', { name: '계정 및 데이터 삭제' }).getAttribute('href')).toBe('/account/delete');
+    expect(h.manageAccount).not.toHaveBeenCalled();
   });
 });

@@ -81,6 +81,14 @@ export async function assertProductPublication(db) {
     const setVerifiedOnly = async (value) => db.query("UPDATE public.app_settings SET value=$1::JSONB WHERE key='hide_unverified_products'", [JSON.stringify(value)]);
     await setVerifiedOnly(false);
     await assertPublicSurfaces(expectedVisible, 'verified-only off');
+    await db.query("UPDATE public.products SET analysis_status='blocked' WHERE id=$1", [ids[1]]);
+    await assertPublicSurfaces(expectedVerified, 'conflicting analysis is hidden');
+    await db.query("UPDATE public.products SET analysis_status='partial' WHERE id=$1", [ids[1]]);
+    await db.query("UPDATE public.ingredients SET is_visible=false WHERE id=$1", [ids[0]]);
+    await assertPublicSurfaces([], 'hidden ingredient withdraws all affected public products');
+    await db.query("UPDATE public.ingredients SET is_visible=true WHERE id=$1", [ids[0]]);
+    await assertPublicSurfaces(expectedVisible, 'restored ingredient resumes original product publication');
+
     await setVerifiedOnly(true);
     await assertPublicSurfaces(expectedVerified, 'verified-only on');
     await db.exec("DELETE FROM public.app_settings WHERE key='hide_unverified_products'");

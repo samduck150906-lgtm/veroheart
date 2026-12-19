@@ -41,7 +41,7 @@ export function HowItWorks() {
                 어렵지 않도록.
               </h2>
             </div>
-            <a href="#waitlist" className="v3-text-link">
+            <a href="https://veroro-app.netlify.app/" className="v3-text-link">
               베로로와 시작하기 <ArrowRightIcon />
             </a>
           </div>

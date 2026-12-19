@@ -59,6 +59,7 @@ let recentViewsRevision = 0;
 let recentViewsRequestId = 0;
 let fullRecentHistory: { epoch: number; userId: string | null } | null = null;
 const recentViewWrites = new Map<string, Promise<void>>();
+const favoriteWrites = new Set<string>();
 
 /**
  * 세션 초기화 순번.
@@ -397,26 +398,29 @@ export const useStore = create<StoreState>((set, get) => ({
       return;
     }
 
+    const writeKey = `${epoch}:${userId}:${id}`;
+    if (favoriteWrites.has(writeKey)) return;
+    favoriteWrites.add(writeKey);
     const next = isFav ? favorites.filter((fid) => fid !== id) : [...favorites, id];
     set({ favorites: next });
-
-    // 어디서 다시 볼 수 있는지 바로 알려 준다. 찜해 놓고 찾지 못한다는 피드백이 있었다.
-
-    const ok = isFav ? await removeFavorite(userId, id) : await addFavorite(userId, id);
-    if (epoch !== sessionEpoch || get().userId !== userId) return;
-    if (ok && !isFav) {
-      notify.success('저장했습니다 · 마이페이지 > 저장한 제품');
-      measure('product_saved', { source: 'favorite', outcome: 'saved' }, crypto.randomUUID());
-    }
-    if (!ok) {
-      // 서버 저장이 실패하면 낙관적 변경을 되돌린다 — UI 와 DB 가 갈라지면
-      // 새로고침 시점에 찜이 사라져 사용자가 저장된 줄 알고 잃는다.
+    try {
+      const ok = isFav ? await removeFavorite(userId, id) : await addFavorite(userId, id);
+      if (!ok) throw new Error('favorite write failed');
+      if (epoch !== sessionEpoch || get().userId !== userId) return;
+      if (!isFav) {
+        notify.success('저장했습니다 · 마이페이지 > 저장한 제품');
+        measure('product_saved', { source: 'favorite', outcome: 'saved' }, crypto.randomUUID());
+      }
+    } catch {
+      if (epoch !== sessionEpoch || get().userId !== userId) return;
       const current = get().favorites;
       const rolledBack = isFav
         ? (current.includes(id) ? current : [...current, id])
         : current.filter((fid) => fid !== id);
       set({ favorites: rolledBack });
       notify.error('찜 상태를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      favoriteWrites.delete(writeKey);
     }
   },
 

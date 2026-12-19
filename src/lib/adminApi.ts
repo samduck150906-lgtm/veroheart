@@ -19,6 +19,7 @@ export interface AdminIngredient {
   id: string;
   created_at?: string | null;
   name_ko: string;
+  is_visible?: boolean;
   name_en: string | null;
   risk_level: RiskLevel;
   description: string | null;
@@ -38,6 +39,7 @@ export interface AdminIngredient {
 export interface AdminIngredientInput {
   id?: string;
   name_ko: string;
+  is_visible?: boolean;
   name_en?: string | null;
   risk_level: RiskLevel;
   description?: string | null;
@@ -233,7 +235,7 @@ export type SettingsMap = Partial<Record<SettingKey, unknown>>;
 // ─── 성분 ────────────────────────────────────────────────────────────────────
 
 const INGREDIENT_CORE_COLUMNS =
-  'id, created_at, name_ko, name_en, risk_level, description, category, caution_conditions, allergy_triggers';
+  'id, created_at, name_ko, name_en, risk_level, description, category, caution_conditions, allergy_triggers, is_visible';
 const INGREDIENT_ENRICHED_COLUMNS =
   `${INGREDIENT_CORE_COLUMNS}, aliases, nutrition_tags, moisture_pct, crude_protein_pct, crude_fat_pct, crude_ash_pct, crude_fiber_pct, nutrition_source`;
 const NUTRITION_VALUE_KEYS = [
@@ -454,6 +456,7 @@ export async function saveIngredient(input: AdminIngredientInput): Promise<{ id:
   const mismatch = !confirmed ||
     confirmed.name_ko !== input.name_ko.trim() ||
     confirmed.risk_level !== input.risk_level ||
+    ('is_visible' in input && confirmed.is_visible !== input.is_visible) ||
     ('name_en' in input && text(confirmed.name_en) !== text(input.name_en)) ||
     ('description' in input && text(confirmed.description) !== text(input.description)) ||
     ('category' in input && text(confirmed.category) !== text(input.category)) ||
@@ -637,6 +640,7 @@ export interface SavedProductConfirmation {
   target_pet_type: string | null;
   verification_status: 'pending' | 'reviewed' | 'verified' | null;
   is_visible: boolean;
+  catalog_source_note?: string | null;
 }
 
 export interface SaveProductResult {
@@ -676,7 +680,8 @@ export async function saveProduct(payload: SaveProductPayload): Promise<SaveProd
     !confirmed ||
     confirmed.name !== expectedName ||
     confirmed.brand_name !== expectedBrand ||
-    (typeof expectedVisibility === 'boolean' && confirmed.is_visible !== expectedVisibility)
+    (typeof expectedVisibility === 'boolean' && confirmed.is_visible !== expectedVisibility) ||
+    ('catalog_source_note' in payload.product && (confirmed.catalog_source_note ?? null) !== (String(payload.product.catalog_source_note ?? '').trim() || null))
   ) {
     throw new Error(
       `저장 확인 불일치: 요청한 제품명/브랜드가 DB에 반영되지 않았습니다. ` +

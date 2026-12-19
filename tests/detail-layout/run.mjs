@@ -102,6 +102,10 @@ try {
     });
     await page.goto(`${base}/?evidence=${evidence}`);
     const card = page.locator('[aria-label="사료성분 분석"]');
+    const accordion = page.getByText('사료 성분 분석 자세히 보기', { exact: true });
+    await accordion.waitFor();
+    assert.equal(await card.isVisible(), false, 'Detailed nutrition starts collapsed');
+    await accordion.click();
     await card.waitFor();
     const text = await card.innerText();
     const expectedNotice = { unverified:'전성분 라벨 전체 대조 근거가 확인되지 않아',

@@ -43,6 +43,13 @@ describe('native deep link handling', () => {
     view.unmount();
     await waitFor(() => expect(bridge.remove).toHaveBeenCalledOnce());
   });
+  it('opens the shared product app link and rejects a foreign origin', async () => {
+    show();
+    await act(async () => bridge.callback!({ url: 'evil://product/fixture' }));
+    expect(screen.getByRole('status').textContent).toBe('/');
+    await act(async () => bridge.callback!({ url: 'com.veroro.app://product/fixture' }));
+    expect(screen.getByRole('status').textContent).toBe('/product/fixture');
+  });
   it('ignores a late cold-start result after cleanup', async () => {
     let finish: (data: { url: string }) => void;
     bridge.getLaunchUrl.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));

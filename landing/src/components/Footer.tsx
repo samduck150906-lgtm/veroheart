@@ -28,7 +28,6 @@ export function Footer() {
           <nav aria-label="정책">
             <Link href="/terms">이용약관</Link>
             <Link href="/privacy">개인정보처리방침</Link>
-            <Link href="/refund">취소 및 환불 안내</Link>
             <a href={CONTACT_MAILTO("[VeRoRo] 문의")}>고객센터 문의 ↗</a>
             {SOCIAL_INSTAGRAM && (
               <a href={SOCIAL_INSTAGRAM} target="_blank" rel="noreferrer">

@@ -1,3 +1,4 @@
+import { ingredientDisplayName } from '../../utils/ingredientDisplay';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ShieldCheck,
@@ -235,7 +236,7 @@ export function IngredientCard({ ing, onOpen }: { ing: IngredientLike; onOpen: (
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--pdp-ink,var(--pdp-ink))' }}>{ing.rawLabelText || ing.nameKo}</span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--pdp-ink,var(--pdp-ink))' }}>{ingredientDisplayName(ing.rawLabelText || ing.nameKo, ing.nameKo, ing.nameEn)}</span>
           <span style={{ fontSize: 11, fontWeight: 800, color: m.fg, background: m.bg, padding: '2px 8px', borderRadius: 999 }}>{m.label}</span>
         </span>
         {ing.purpose || ing.materialComposition?.length ? (

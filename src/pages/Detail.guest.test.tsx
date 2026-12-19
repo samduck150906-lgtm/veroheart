@@ -34,7 +34,7 @@ describe('product detail guest compatibility', () => {
     act(() => useStore.setState({ isLoggedIn: false, userId: null }));
     expect(screen.queryByRole('region', { name: '로니 참고 평가' })).toBeNull();
     expect(screen.queryByText(/현재 궁합 점수는/)).toBeNull();
-    expect(screen.getByRole('button', { name: '저장·회피원료 대조를 위해 로그인하기' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '우리 아이와 궁합 확인하기' })).toBeTruthy();
   });
 
   it('clears personalized allergy warnings in an already-open ingredient sheet on logout', async () => {

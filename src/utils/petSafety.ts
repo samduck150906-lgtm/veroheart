@@ -1,3 +1,4 @@
+import { normalizeProductDisplayName } from './productDisplay';
 /**
  * 반려동물 안전 성분 스캔 (순수 함수).
  *
@@ -66,7 +67,7 @@ export function scanIngredientRisks(
       }
     }
     if (hits.size > 0) {
-      flagged.push({ id: p.id, name: p.name, brand: p.brand, imageUrl: p.imageUrl, hits: [...hits] });
+      flagged.push({ id: p.id, name: normalizeProductDisplayName(p), brand: p.brand, imageUrl: p.imageUrl, hits: [...hits] });
     }
   }
 

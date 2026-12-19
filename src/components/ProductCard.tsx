@@ -1,3 +1,4 @@
+import { ingredientCompatibility, ingredientCompatibilityText } from '../utils/ingredientCompatibility';
 import { Link } from 'react-router-dom';
 import { Cat, Dog, Heart, Layers, Star } from 'lucide-react';
 import type { Product } from '../types';
@@ -33,8 +34,9 @@ export default function ProductCard({
   compact = false,
   grid = false,
 }: ProductCardProps) {
-  const { profile, favorites, toggleFavorite } = useStore();
+  const { profile, favorites, toggleFavorite, isLoggedIn } = useStore();
   const { score, canShowScore, nutrition, confirmedWarnings } = resolveProductDisplayVerdict(product, profile);
+  const compatibility = isLoggedIn ? ingredientCompatibility(product, profile) : null;
   const isFav = favorites.includes(product.id);
   const petMeta = petTypeMeta(product.targetPetType);
   const display = getProductDisplayParts(product);
@@ -190,7 +192,8 @@ export default function ProductCard({
                   {canShowScore ? `${nutrition.scopeLabel} ${score}점` : describeIngredientAvailability(product).label}
                 </div>
               </div>
-              {canShowScore && nutrition.limited && <p style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{nutrition.notice}</p>}
+              {compatibility && <p style={{ margin: '6px 0 0', fontSize: 12, fontWeight: 700 }}>{ingredientCompatibilityText(compatibility)}</p>}
+          {canShowScore && nutrition.limited && <p style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{nutrition.notice}</p>}
               {!canShowScore && confirmedWarnings.length > 0 && <p role="note" style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--danger-strong)', overflowWrap: 'anywhere' }}>{confirmedWarnings.join(' · ')}</p>}
             </div>
           </div>
@@ -293,6 +296,7 @@ export default function ProductCard({
               </div>
             </div>
           </div>
+          {compatibility && <p style={{ margin: '6px 0 0', fontSize: 12, fontWeight: 700 }}>{ingredientCompatibilityText(compatibility)}</p>}
           {canShowScore && nutrition.limited && <p style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{nutrition.notice}</p>}
           {!canShowScore && confirmedWarnings.length > 0 && <p role="note" style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--danger-strong)', overflowWrap: 'anywhere' }}>{confirmedWarnings.join(' · ')}</p>}
         </div>

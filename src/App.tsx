@@ -44,7 +44,6 @@ const AdminProductRequests = lazy(() => import('./pages/admin/AdminProductReques
 const AdminScanSubmissions = lazy(() => import('./pages/admin/AdminScanSubmissions'));
 const AdminMembers = lazy(() => import('./pages/admin/AdminMembers'));
 const AdminDiary = lazy(() => import('./pages/admin/AdminDiary'));
-const AdminWaitlist = lazy(() => import('./pages/admin/AdminWaitlist'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminDataQuality = lazy(() => import('./pages/admin/AdminDataQuality'));
 const AdminAuthGuard = lazy(() => import('./pages/admin/AdminAuthGuard'));
@@ -183,7 +182,6 @@ function Application() {
           <Route path="diary" element={<AdminDiary />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="audit" element={<AdminAudit />} />
-          <Route path="waitlist" element={<AdminWaitlist />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="data-quality" element={<AdminDataQuality />} />
           <Route path="trash" element={<AdminTrash />} />

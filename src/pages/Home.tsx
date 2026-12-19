@@ -1,3 +1,5 @@
+import { Heart } from 'lucide-react';
+import { ingredientCompatibilityText } from '../utils/ingredientCompatibility';
 import { useEffect, useMemo, useState } from 'react';
 import { PageMetadata as Helmet } from '../components/RouteMetadata';
 import { useNavigate } from 'react-router-dom';
@@ -21,7 +23,7 @@ import { DEFAULT_USER_PET_PROFILE, type Product } from '../types';
 // DB 가 작아 보이는 역효과만 있었다.
 
 export default function Home() {
-  const { profile, recentViews, isLoggedIn, catalogRevision, catalogError } = useStore();
+  const { profile, recentViews, isLoggedIn, catalogRevision, catalogError, favorites, toggleFavorite } = useStore();
   const navigate = useNavigate();
   const [productQuery, setProductQuery] = useState('');
   const categories = useProductCategories();
@@ -64,6 +66,9 @@ export default function Home() {
   }, [safetyScan, hasPetProfile]);
 
   const openProduct = (id: string) => navigate(`/product/${id}`);
+  const favoriteButton = (id: string) => <button type="button" aria-label={favorites.includes(id) ? '찜 해제' : '찜하기'} aria-pressed={favorites.includes(id)}
+    onClick={() => toggleFavorite(id)} style={{ position: 'absolute', top: 6, right: 6, width: 34, height: 34, display: 'grid', placeItems: 'center', border: 'none', borderRadius: '50%', background: 'var(--surface)', color: favorites.includes(id) ? 'var(--danger-strong)' : 'var(--text-muted)', cursor: 'pointer' }}><Heart size={18} fill={favorites.includes(id) ? 'currentColor' : 'none'} /></button>;
+
   const goCategory = (category: string) =>
     navigate({ pathname: '/search', search: `?category=${encodeURIComponent(category)}` });
 
@@ -234,8 +239,8 @@ export default function Home() {
               const { grade, canShowScore, nutrition } = gradeOf(p);
               const palette = canShowScore ? gradePalette(grade) : { fg: 'var(--text-muted)', bg: 'var(--vr-soft)' };
               return (
+                <div key={p.id} style={{ width: 132, flex: 'none', position: 'relative' }}>
                 <button
-                  key={p.id}
                   type="button"
                   onClick={() => openProduct(p.id)}
                   style={{ width: '132px', flex: 'none', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
@@ -255,6 +260,8 @@ export default function Home() {
                   </span>
                   {canShowScore && <span style={{ display: 'block', fontSize: 11, lineHeight: 1.5, color: VR.sub }}>{nutrition.scopeLabel}{nutrition.limited ? ' · 영양 균형 미평가' : ''}</span>}
                 </button>
+                {favoriteButton(p.id)}
+                </div>
               );
             })}
           </div>
@@ -271,10 +278,10 @@ export default function Home() {
             <h2 id="home-recommendations-title" style={{ margin: 0, fontSize: '18px', fontWeight: 800, letterSpacing: '-0.03em' }}>
               {petLabel} 기준 참고 제품
             </h2>
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: VR.sub }}>{PUBLIC_SCORES_ENABLED ? `궁합 점수 ${HOME_RECOMMENDATION_MIN_SCORE}점 이상` : '평가 근거 검토 중'}</span>
+            <span style={{ fontSize: '11.5px', fontWeight: 700, color: VR.sub }}>{PUBLIC_SCORES_ENABLED ? `궁합 점수 ${HOME_RECOMMENDATION_MIN_SCORE}점 이상` : '등록 원료 대조 기준'}</span>
           </div>
           <p style={{ margin: '0 0 12px', fontSize: '12px', color: VR.sub, lineHeight: 1.5 }}>
-            {PUBLIC_SCORES_ENABLED ? '등록된 원료·프로필을 바탕으로 계산한 참고 점수입니다.' : '등록된 사실 정보와 회피원료 대조를 먼저 확인해 주세요.'}
+            {PUBLIC_SCORES_ENABLED ? '등록된 원료·프로필을 바탕으로 계산한 참고 점수입니다.' : '등록 회피원료와 원료별 주의 정보를 대조한 비율입니다.'}
           </p>
           {recommendations.status === 'loading' && <p role="status" style={{ fontSize: '13px', color: VR.sub }}>프로필에 맞는 제품을 찾고 있습니다.</p>}
           {recommendations.status === 'error' && (
@@ -289,16 +296,16 @@ export default function Home() {
             </p>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
-            {recommendations.items.map(({ product, verdict }) => {
+            {recommendations.items.map(({ product, verdict, compatibility }) => {
               const palette = gradePalette(verdict.grade);
               return (
+                <div key={product.id} style={{ position: 'relative' }}>
                 <button
-                  key={product.id}
                   type="button"
                   onClick={() => openProduct(product.id)}
                   className="vr-card"
                   style={{
-                    display: 'flex', alignItems: 'center', gap: '12px', padding: '11px',
+                    display: 'flex', alignItems: 'center', gap: '12px', padding: '11px 45px 11px 11px',
                     cursor: 'pointer', textAlign: 'left', width: '100%',
                   }}
                 >
@@ -312,19 +319,20 @@ export default function Home() {
                       {normalizeProductDisplayName(product)}
                     </span>
                     <span style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--safe-strong)', marginTop: '3px' }}>
-                      <span>{petLabel} 기준 궁합 점수 {verdict.score}점</span>
-                      <span> · {verdict.nutrition.scopeLabel}</span>
+                      {compatibility ? <span>{ingredientCompatibilityText(compatibility)}</span> : <><span>{petLabel} 기준 궁합 점수 {verdict.score}점</span><span> · {verdict.nutrition.scopeLabel}</span></>}
                     </span>
                     {verdict.nutrition.limited && <span style={{ display: 'block', fontSize: 11.5, lineHeight: 1.5, color: VR.sub }}>{verdict.nutrition.notice}</span>}
                   </span>
-                  <span style={{
+                  {verdict.canShowScore && <span style={{
                     width: '38px', height: '38px', borderRadius: '11px', flex: 'none',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: '16px', fontWeight: 800, color: palette.fg, background: palette.bg,
                   }}>
                     {verdict.grade}
-                  </span>
+                  </span>}
                 </button>
+                {favoriteButton(product.id)}
+                </div>
               );
             })}
           </div>

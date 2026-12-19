@@ -66,7 +66,7 @@ export function describeProductCompleteness(product: Product): ProductCompletene
   if (productAnalysisReadiness(product).reasonCodes.some(r => r.startsWith('label_') || r === 'multiple_current_labels')) return { level: 'partial', ...describeIngredientAvailability(product) };
   switch (resolveProductCompleteness(product)) {
     case 'full':
-      return { level: 'full', label: '원료·기초 영양 정보 확인됨', detail: '' };
+      return { level: 'full', label: '원료 정보 확인', detail: '' };
     case 'partial':
       return {
         level: 'partial',

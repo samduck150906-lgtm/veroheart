@@ -9,7 +9,7 @@ vi.mock('./supabase', () => ({
   isSupabaseConfigured: true,
   supabase: { auth: { signInWithOAuth } },
 }));
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => 'web' } }));
 vi.mock('./nativeAuth', () => ({
   getAuthRedirectUrl: () => 'https://veroro-app.netlify.app/auth/callback',
   openAuthBrowser,

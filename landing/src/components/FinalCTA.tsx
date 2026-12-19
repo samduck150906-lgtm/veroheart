@@ -18,11 +18,11 @@ export function FinalCTA() {
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
             <a
-              href="#waitlist"
+              href="https://veroro-app.netlify.app/"
               onClick={() => trackEvent("hero_waitlist_click", { from: "final_cta" })}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-7 py-4 text-sm font-bold text-ink-950 transition hover:bg-accent-dark sm:w-auto"
             >
-              출시 알림 받기
+              웹에서 베로로 시작하기
             </a>
             <a
               href="mailto:veroro@eternalsix.com?subject=%5BVeRoRo%5D%20%EB%B2%A0%ED%83%80%ED%85%8C%EC%8A%A4%ED%84%B0%20%EC%8B%A0%EC%B2%AD"

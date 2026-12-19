@@ -38,6 +38,7 @@
     "@capacitor/cli": "^8.5.3",
     "@capacitor/core": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
+    "@capacitor/share": "^8.0.3",
     "@google/genai": "^2.24.0",
     "@supabase/supabase-js": "^2.100.1",
     "@tosspayments/payment-widget-sdk": "^0.12.1",

@@ -1,3 +1,7 @@
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
+import { ingredientDisplayName } from '../utils/ingredientDisplay';
+import { ingredientCompatibility, ingredientCompatibilityText } from '../utils/ingredientCompatibility';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPublicOrigin, publicUrl } from '../lib/publicUrls';
 import { adultDietScope, isMilkProduct } from '../analysis/nutritionAssessmentScope';
@@ -215,14 +219,17 @@ export default function Detail() {
     const display = getProductDisplayParts(product);
     const title = [display.brand, display.name].filter(Boolean).join(' ');
     try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
+      } else if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({ title: 'VeRoRo', text: `${title} · 베로로 성분 분석`, url });
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         notify.success('제품 링크를 복사했습니다');
       }
-    } catch {
-      /* 사용자가 공유 시트를 닫은 경우 등은 조용히 무시 */
+      else notify.info('제품 링크를 복사할 수 없습니다.');
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) notify.error('제품 링크를 공유하지 못했습니다.');
     }
   };
 
@@ -247,6 +254,7 @@ export default function Detail() {
 
   const report = product ? generateAnalysisReport(product, profile) : null;
   const personalized = isLoggedIn && isRealPetProfile(profile);
+  const compatibility = personalized ? ingredientCompatibility(product, profile) : null;
   const isFav = favorites.includes(product?.id || '');
   const productDisplay = getProductDisplayParts(product);
   const brandLabel = productDisplay.brand;
@@ -303,8 +311,8 @@ export default function Detail() {
         : allergyDisplay.level === 'unknown'
           ? { icon: <Ban size={18} />, label: '알레르기', value: allergyDisplay.shortText, tone: 'caution' }
           : { icon: <Ban size={18} />, label: '알레르기', value: allergyDisplay.shortText, tone: 'excellent' },
-    { icon: <Dog size={18} />, label: '추천 대상', value: petTypeLabel, tone: 'neutral' },
-    { icon: <Calendar size={18} />, label: '생애주기', value: (product.targetLifeStage && product.targetLifeStage[0]) || '미표기', tone: 'neutral' },
+    { icon: <Dog size={18} />, label: '대상 동물', value: petTypeLabel, tone: 'neutral' },
+    { icon: <Calendar size={18} />, label: '맞춤 연령', value: (product.targetLifeStage && product.targetLifeStage[0]) || '미표기', tone: 'neutral' },
     { icon: <Flame size={18} />, label: '제형', value: product.formulation || '미표기', tone: 'neutral' },
     // 브랜드 자리에 수집 출처 라벨('쿠팡검색')만 있는 제품이 많아 그대로 쓰면 제조사로 오해된다.
     { icon: <Globe size={18} />, label: '제조', value: product.manufacturerName || brandLabel || '정보 없음', tone: 'neutral' },
@@ -433,16 +441,6 @@ export default function Detail() {
       </Helmet>
 
       <OfflineBanner online={online} />
-      <section aria-label="제품 정보 조회 상태" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'var(--surface-alt)' }}>
-        <p style={{ flex: 1, margin: 0, fontSize: 11.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
-          {productDetailFetchedAt && Number.isFinite(Date.parse(productDetailFetchedAt))
-            ? `마지막 성공 조회: ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(productDetailFetchedAt))} KST`
-            : '마지막 성공 조회 시각을 확인할 수 없습니다.'}
-          <br />이 시각 이후 변경 사항은 다시 조회해 확인해 주세요.
-        </p>
-        <button type="button" className="btn btn-outline" disabled={isLoadingDetail} onClick={refreshCurrent} style={{ fontSize: 11.5, padding: '9px 12px', flexShrink: 0 }}>{isLoadingDetail ? '다시 불러오는 중…' : '최신 정보 다시 불러오기'}</button>
-      </section>
-      <p role="note" style={{ padding: 14, borderRadius: 12, background: 'var(--vr-soft)', lineHeight: 1.6 }}>{SCORE_REVIEW_NOTICE} 원료 이름이나 개수만으로 제품 전체의 위해성을 판단하지 않습니다.</p>
       {analysisReady && <StickyScoreBar score={safetyScore} name={productDisplay.name} visible={showStickyScore} progress={scrollProgress} scopeLabel={nutrition.scopeLabel} />}
 
       {isLoggedIn && userId && pets.length > 1 && (
@@ -546,52 +544,12 @@ export default function Detail() {
         </button>
       </div>
 
-      {/* ── 등급 배너: 종합 점수·판정 → 분석 리포트 진입 (디자인 Detail 스크린) ── */}
-      <button
-        type="button"
-        onClick={() => navigate('/analysis')}
-        style={{
-          width: '100%', marginBottom: '12px', border: 'none', cursor: 'pointer', textAlign: 'left',
-          borderRadius: '18px', background: 'var(--vr-inverse)', padding: '17px',
-          display: 'flex', alignItems: 'center', gap: '14px',
-        }}
-      >
-        <span style={{
-          width: '56px', height: '56px', borderRadius: '16px', flex: 'none',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: analysisReady ? gradePalette(displayGrade).fg : 'var(--text-muted)',
-        }}>
-          {analysisReady
-            ? <span style={{ fontSize: '28px', fontWeight: 800, color: '#fff', letterSpacing: '-0.04em' }}>{displayGrade}</span>
-            : <AlertTriangle size={26} color="#fff" aria-hidden />}
-        </span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontSize: '16.5px', fontWeight: 800, color: 'var(--vr-on-inverse)', letterSpacing: '-0.03em' }}>
-            {analysisReady ? `${nutrition.scopeLabel} ${safetyScore}점 · ${displayGrade}등급` : allergyDisplay.notice?.title ?? '원료 분석 확인이 필요합니다'}
-          </span>
-          <span style={{ display: 'block', fontSize: '12.5px', color: 'var(--vr-on-inverse-sub)', marginTop: '3px' }}>
-            {analysisReady
-              ? nutrition.limited ? nutrition.notice : nutrition.detail
-              : `${product.confirmedLabelIngredientCount === undefined ? `등록 원료 ${ingredientLabelCounts(product).declared}개` : `확인된 원료 ${product.confirmedLabelIngredientCount}개`} · 특성 연결 ${ingredientLabelCounts(product).traitsResolved}개`}
-          </span>
-        </span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </button>
-
-      <GlanceGrid tiles={glanceTiles} />
-      {analysisReady && personalized && <FitForPetCard key={profile.id} petName={profile.name} percent={safetyScore} chips={fitChips} reasons={breakdown.reasons} scopeLabel={nutrition.scopeLabel} />}
-      {!personalized && analysisStatus === 'ready' && <div style={{ marginBottom: 16 }}><PetCompatibilityPrompt /></div>}
-      <div style={{ marginBottom: 16 }}>
-        <HealthConcernEvidence presentation={concernPresentation} />
-      </div>
-
       <TossCard style={{ marginBottom: '24px', padding: '20px' }}>
         {brandLabel && (
           <div style={{ marginBottom: '8px', fontSize: '13px', color: 'var(--text-light)', fontWeight: 700 }}>{brandLabel}</div>
         )}
         <h1 style={{ fontSize: '26px', lineHeight: 1.3, marginBottom: productDisplay.meta ? '6px' : '12px', fontWeight: 900 }}>{productDisplay.name}</h1>
+        {!Capacitor.isNativePlatform() && <a href={`com.veroro.app://product/${encodeURIComponent(product.id)}`} style={{ display: 'inline-block', fontSize: 12, marginBottom: 8 }}>설치된 앱에서 열기</a>}
         {productDisplay.meta && (
           <div style={{ marginBottom: '12px', color: 'var(--text-muted)', fontSize: '13px', fontWeight: 650 }}>
             {productDisplay.meta}
@@ -641,61 +599,50 @@ export default function Detail() {
         </div>
       </TossCard>
 
-      {product.catalogSourceUrl && (
-        <section className="card" style={{ marginBottom: 24 }}>
-          <h2 style={{ fontSize: 18 }}>제조사 공개 정보</h2>
-          <p>{product.catalogSourceNote || '실제 구매 제품의 포장 표시를 함께 확인해 주세요.'}</p>
-          {product.requiresVeterinaryGuidance && <p><strong>수의사 상담이 필요한 제품입니다. 처방과 급여량은 담당 수의사의 안내를 따라 주세요.</strong></p>}
-          <a href={product.catalogSourceUrl} target="_blank" rel="noopener noreferrer">제조사 원문 확인</a>
-        </section>
-      )}
+      {compatibility && <div className="card" style={{ marginBottom: 16 }}><strong style={{ fontSize: 20 }}>{ingredientCompatibilityText(compatibility)}</strong><p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>등록 회피원료와 원료별 주의 정보를 대조한 비율입니다. 영양 균형이나 제품 안전성을 보장하는 지표가 아닙니다.</p></div>}
+      {!personalized && <div style={{ marginBottom: 16 }}><PetCompatibilityPrompt /></div>}
 
-      {/* 일일 급여량 계산기 */}
-      {feed.productType === 'complete' && !isMilkProduct(product) ? <section className="card" style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-dark)' }}>
-          <Dog size={22} color="var(--safe)" /> {personalized && !breakdown.speciesMismatch ? `${profile.name} 열량 기준 참고 급여량` : '열량 기준 참고 급여량 안내'}
-        </h2>
-        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: 1.6 }}>
-          {product.requiresVeterinaryGuidance
-            ? '수의사 상담이 필요한 제품입니다. 처방과 급여량은 담당 수의사의 안내를 따라 주세요.'
-            : '수의사 상담 필요 여부가 확인된 것은 아닙니다. 이 계산은 일반식 여부나 급여 안전성을 확인하지 않으며, 처방식·질환 관련 급여는 수의사와 상담해 주세요.'}
-        </p>
-        {personalized && breakdown.speciesMismatch ? (
-          <p role="status" style={{ color: 'var(--caution-strong)', lineHeight: 1.6 }}>
-            {profile.name}의 종과 제품의 급여 대상이 다릅니다. {petTypeLabel} 제품이므로 맞춤 급여량을 제공하지 않습니다.
-          </p>
-        ) : feed.feedingBlockedReason ? <p role="status" style={{ color: 'var(--caution-strong)', lineHeight: 1.6 }}>{feed.feedingBlockedReason}</p> : feedingGrams ? (
-          <div>
-            <div style={{ fontSize: '32px', fontWeight: 900, color: 'var(--safe)', marginBottom: '8px' }}>
-              하루 약 {feedingGrams}g
-            </div>
-            <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              {profile.weightKg}kg · {profile.age <= 1 ? '성장기' : profile.age >= 8 ? '노령' : '성체 유지'} 기준 (RER×{profile.age <= 1 ? '2.5' : profile.age >= 8 ? '1.4' : '1.6'})<br/>
-              <span style={{ fontSize: '12px', opacity: 0.8 }}>
-                *{feed.feeding?.measured ? `라벨 열량 ${feed.feeding.kcalPer100g}kcal/100g` : `보장성분으로 추정한 열량 ${feed.feeding?.kcalPer100g}kcal/100g`} 기준 · 하루 필요 열량 약 {feed.feeding?.derKcal}kcal
-              </span>
-            </p>
-          </div>
-        ) : (
-          <div>
-            <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {product.requiresVeterinaryGuidance ? '이 제품의 일반 급여량 계산은 제공하지 않습니다.' : !adultDietScope(product) ? '제품의 대상 종·생애주기·일반 주식 여부가 확인되지 않아 하루 급여량을 계산하지 않습니다. 실제 포장의 급여 안내를 확인해 주세요.' : profile.weightKg ? '제품 열량 정보가 부족해 급여량을 계산할 수 없습니다. 제품 포장의 급여 안내를 확인해 주세요.' : '몸무게와 제품 열량이 있으면 참고용 급여량을 계산할 수 있습니다.'}
-            </p>
-            {!profile.weightKg && adultDietScope(product) && <button
-              className="btn btn-outline" 
-              style={{ borderRadius: 'var(--border-radius-sm)', width: '100%' }}
-              onClick={() => navigate('/profile')}
-            >
-              몸무게 입력하러 가기
-            </button>}
-          </div>
-        )}
-      </section>
+      {/* ── 등급 배너: 종합 점수·판정 → 분석 리포트 진입 (디자인 Detail 스크린) ── */}
+      <button
+        type="button"
+        onClick={() => navigate('/analysis')}
+        style={{
+          width: '100%', marginBottom: '12px', border: 'none', cursor: 'pointer', textAlign: 'left',
+          borderRadius: '18px', background: 'var(--vr-inverse)', padding: '17px',
+          display: 'flex', alignItems: 'center', gap: '14px',
+        }}
+      >
+        <span style={{
+          width: '56px', height: '56px', borderRadius: '16px', flex: 'none',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: analysisReady ? gradePalette(displayGrade).fg : 'var(--text-muted)',
+        }}>
+          {analysisReady
+            ? <span style={{ fontSize: '28px', fontWeight: 800, color: '#fff', letterSpacing: '-0.04em' }}>{displayGrade}</span>
+            : <AlertTriangle size={26} color="#fff" aria-hidden />}
+        </span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: 'block', fontSize: '16.5px', fontWeight: 800, color: 'var(--vr-on-inverse)', letterSpacing: '-0.03em' }}>
+            {analysisReady ? `${nutrition.scopeLabel} ${safetyScore}점 · ${displayGrade}등급` : allergyDisplay.notice?.title ?? '원료 분석 확인이 필요합니다'}
+          </span>
+          <span style={{ display: 'block', fontSize: '12.5px', color: 'var(--vr-on-inverse-sub)', marginTop: '3px' }}>
+            {analysisReady
+              ? nutrition.limited ? nutrition.notice : nutrition.detail
+              : `${product.confirmedLabelIngredientCount === undefined ? `등록 원료 ${ingredientLabelCounts(product).declared}개` : `확인된 원료 ${product.confirmedLabelIngredientCount}개`} · 원료별 정보 보기`}
+          </span>
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD90A" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
 
-      : <section className="card" style={{ marginBottom: 24 }}>
-        <h2>제품 포장의 급여 안내를 확인해 주세요</h2>
-        <p>{isMilkProduct(product) ? '분유는 제조사의 조유 비율과 성장기 급여 안내를 따릅니다. 일반 성체 주식의 점수·급여량 기준을 적용하지 않습니다.' : '간식·영양제는 제조사가 안내한 g·개·정·스푼 등 급여 단위를 따릅니다. 완전사료용 하루 급여량이나 영양 충족 판정을 적용하지 않습니다.'}</p>
-      </section>}
+      <GlanceGrid tiles={glanceTiles} />
+      {analysisReady && personalized && <FitForPetCard key={profile.id} petName={profile.name} percent={safetyScore} chips={fitChips} reasons={breakdown.reasons} scopeLabel={nutrition.scopeLabel} />}
+      <div style={{ marginBottom: 16 }}>
+        <HealthConcernEvidence presentation={concernPresentation} />
+      </div>
+
+
 
       {/* Toss-style Ingredient Analysis */}
       <section style={{ marginBottom: '40px' }}>
@@ -784,15 +731,32 @@ export default function Detail() {
           </h2>
         ) : null}
         
-        {/* 사료성분 분석 (규칙 기반 · 보장성분 + 원재료 실제 데이터) */}
-        <FeedAnalysisCard product={product} profile={profile} />
-        <NutrientEvidenceDetails evidence={product.nutrientEvidence} />
-
-        <div style={{ marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-dark)' }}>전성분 상세</h3>
+        <div className="card" style={{ marginBottom: 12 }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>원료 확인</h3>
+          <p style={{ margin: '0 0 10px', lineHeight: 1.6 }}>
+            일반 원료 {product.ingredients.filter(i => i.riskLevel === 'safe').length}개 · 주의 {cautionIngs.length}개 · 위험 {dangerIngs.length}개
+          </p>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>등록된 원료 분류 기준입니다. 원료 개수만으로 제품 안전성을 판단할 수 없습니다.</p>
+          <details>
+            <summary style={{ cursor: 'pointer', fontWeight: 700, padding: '10px 0' }}>주의·위험 원료 확인</summary>
+            {[...dangerIngs, ...cautionIngs].length ? <ul>{[...dangerIngs, ...cautionIngs].map((ingredient, index) => <li key={`${ingredient.id}-${index}`}>{ingredientDisplayName(ingredient.rawLabelText || ingredient.nameKo, ingredient.nameKo, ingredient.nameEn)} · {ingredient.riskLevel === 'danger' ? '위험' : '주의'}</li>)}</ul> : <p>등록 원료 중 해당 분류가 없습니다.</p>}
+          </details>
         </div>
-        <IngredientLabelSummary product={product} />
-        <IngredientLabelList product={product} profile={personalized ? profile : null} onOpen={setSelectedIngredient} />
+        <div className="card" style={{ marginBottom: 12 }}>
+          <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>주요 성분</h3>
+          <p style={{ margin: '4px 0' }}>첫 표시 원료 {feed.ingredientQuality.firstIngredient || '정보 없음'}</p>
+          <p style={{ margin: '4px 0' }}>조단백질 {product.guaranteedAnalysis?.crudeProtein != null ? `라벨 표시 ${product.guaranteedAnalysis.crudeProtein}%` : '정보 없음'}</p>
+        <details>
+          <summary style={{ cursor: 'pointer', fontWeight: 800, padding: '8px 0' }}>사료 성분 분석 자세히 보기</summary>
+          <FeedAnalysisCard product={product} profile={profile} />
+          <NutrientEvidenceDetails evidence={product.nutrientEvidence} />
+        </details>
+        </div>
+        <details className="card" style={{ marginBottom: 12 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 800, padding: '8px 0' }}>전성분 상세 보기</summary>
+          <IngredientLabelSummary product={product} />
+          <IngredientLabelList product={product} profile={personalized ? profile : null} onOpen={setSelectedIngredient} />
+        </details>
       </section>
 
 
@@ -804,7 +768,7 @@ export default function Detail() {
       <BottomSheet
         isOpen={!!selectedIngredient} 
         onClose={() => setSelectedIngredient(null)}
-        title={selectedIngredient?.nameKo || ''}
+        title={selectedIngredient ? ingredientDisplayName(selectedIngredient.rawLabelText || selectedIngredient.nameKo, selectedIngredient.nameKo, selectedIngredient.nameEn) : ''}
       >
         {selectedIngredient && (
           <div>
@@ -855,7 +819,7 @@ export default function Detail() {
         <div style={{ background: 'var(--surface-alt)', borderRadius: '20px', padding: '20px', marginBottom: '24px', border: '1px solid var(--surface-alt)' }}>
           {/* 등록 조건을 미리 알려 준다 — '(선택)'과 실제 검증이 어긋나 보이지 않게. */}
           <p style={{ margin: '0 0 12px', fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700 }}>
-            제품의 별점을 남길 수 있습니다. 자유 서술 후기와 닉네임은 공개하지 않습니다.
+            제품의 별점을 남길 수 있습니다.
           </p>
           <div style={{ display: 'flex', gap: '4px', marginBottom: '12px' }}>
             {[1, 2, 3, 4, 5].map(star => (
@@ -905,6 +869,75 @@ export default function Detail() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section aria-label="제품 정보 조회 상태" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'var(--surface-alt)' }}>
+        <p style={{ flex: 1, margin: 0, fontSize: 11.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+          {productDetailFetchedAt && Number.isFinite(Date.parse(productDetailFetchedAt))
+            ? `마지막 성공 조회: ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(productDetailFetchedAt))} KST`
+            : '마지막 성공 조회 시각을 확인할 수 없습니다.'}
+          <br />이 시각 이후 변경 사항은 다시 조회해 확인해 주세요.
+        </p>
+        <button type="button" className="btn btn-outline" disabled={isLoadingDetail} onClick={refreshCurrent} style={{ fontSize: 11.5, padding: '9px 12px', flexShrink: 0 }}>{isLoadingDetail ? '다시 불러오는 중…' : '최신 정보 다시 불러오기'}</button>
+      </section>
+      <p role="note" style={{ padding: 14, borderRadius: 12, background: 'var(--vr-soft)', lineHeight: 1.6 }}>{SCORE_REVIEW_NOTICE} 원료 이름이나 개수만으로 제품 전체의 위해성을 판단하지 않습니다.</p>
+      <section aria-label="제품 정보 및 급여 안내" style={{ fontSize: 12, lineHeight: 1.65, color: 'var(--text-muted)', padding: '16px 4px', borderTop: '1px solid var(--line)' }}>
+      {(product.catalogSourceUrl || product.catalogSourceNote) && (
+        <section style={{ marginBottom: 16 }}>
+          <h2 style={{ fontSize: 13 }}>{product.catalogSourceUrl ? '제조사 공개 정보' : '제품 안내'}</h2>
+          <p>{product.catalogSourceNote || '실제 구매 제품의 포장 표시를 함께 확인해 주세요.'}</p>
+          {product.requiresVeterinaryGuidance && <p><strong>수의사 상담이 필요한 제품입니다. 처방과 급여량은 담당 수의사의 안내를 따라 주세요.</strong></p>}
+          {product.catalogSourceUrl && <a href={product.catalogSourceUrl} target="_blank" rel="noopener noreferrer">제조사 원문 확인</a>}
+        </section>
+      )}
+
+      {/* 일일 급여량 계산기 */}
+      {feed.productType === 'complete' && !isMilkProduct(product) ? <section style={{ marginBottom: 16 }}>
+        <h2 style={{ fontSize: '13px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-dark)' }}>
+          <Dog size={16} color="var(--safe)" /> {personalized && !breakdown.speciesMismatch ? `${profile.name} 열량 기준 참고 급여량` : '열량 기준 참고 급여량 안내'}
+        </h2>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: 1.6 }}>
+          {product.requiresVeterinaryGuidance
+            ? '수의사 상담이 필요한 제품입니다. 처방과 급여량은 담당 수의사의 안내를 따라 주세요.'
+            : '수의사 상담 필요 여부가 확인된 것은 아닙니다. 이 계산은 일반식 여부나 급여 안전성을 확인하지 않으며, 처방식·질환 관련 급여는 수의사와 상담해 주세요.'}
+        </p>
+        {personalized && breakdown.speciesMismatch ? (
+          <p role="status" style={{ color: 'var(--caution-strong)', lineHeight: 1.6 }}>
+            {profile.name}의 종과 제품의 급여 대상이 다릅니다. {petTypeLabel} 제품이므로 맞춤 급여량을 제공하지 않습니다.
+          </p>
+        ) : feed.feedingBlockedReason ? <p role="status" style={{ color: 'var(--caution-strong)', lineHeight: 1.6 }}>{feed.feedingBlockedReason}</p> : feedingGrams ? (
+          <div>
+            <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--text-muted)', marginBottom: '8px' }}>
+              하루 약 {feedingGrams}g
+            </div>
+            <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              {profile.weightKg}kg · {profile.age <= 1 ? '성장기' : profile.age >= 8 ? '노령' : '성체 유지'} 기준 (RER×{profile.age <= 1 ? '2.5' : profile.age >= 8 ? '1.4' : '1.6'})<br/>
+              <span style={{ fontSize: '12px', opacity: 0.8 }}>
+                *{feed.feeding?.measured ? `라벨 열량 ${feed.feeding.kcalPer100g}kcal/100g` : `보장성분으로 추정한 열량 ${feed.feeding?.kcalPer100g}kcal/100g`} 기준 · 하루 필요 열량 약 {feed.feeding?.derKcal}kcal
+              </span>
+            </p>
+          </div>
+        ) : (
+          <div>
+            <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+              {product.requiresVeterinaryGuidance ? '이 제품의 일반 급여량 계산은 제공하지 않습니다.' : !adultDietScope(product) ? '제품의 대상 동물·맞춤 연령·일반 주식 여부가 확인되지 않아 하루 급여량을 계산하지 않습니다. 실제 포장의 급여 안내를 확인해 주세요.' : profile.weightKg ? '제품 열량 정보가 부족해 급여량을 계산할 수 없습니다. 제품 포장의 급여 안내를 확인해 주세요.' : '몸무게와 제품 열량이 있으면 참고용 급여량을 계산할 수 있습니다.'}
+            </p>
+            {!profile.weightKg && adultDietScope(product) && <button
+              className="btn btn-outline"
+              style={{ borderRadius: 'var(--border-radius-sm)', width: '100%' }}
+              onClick={() => navigate('/profile')}
+            >
+              몸무게 입력하러 가기
+            </button>}
+          </div>
+        )}
+      </section>
+
+      : <section style={{ marginBottom: 16 }}>
+        <h2 style={{ fontSize: 13 }}>제품 포장의 급여 안내를 확인해 주세요</h2>
+        <p>{isMilkProduct(product) ? '분유는 제조사의 조유 비율과 성장기 급여 안내를 따릅니다. 일반 성체 주식의 점수·급여량 기준을 적용하지 않습니다.' : '간식·영양제는 제조사가 안내한 g·개·정·스푼 등 급여 단위를 따릅니다. 완전사료용 하루 급여량이나 영양 충족 판정을 적용하지 않습니다.'}</p>
+      </section>}
+
       </section>
 
       <div className="detail-page-tools" role="group" aria-label="빠른 이동 버튼">

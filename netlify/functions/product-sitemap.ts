@@ -32,6 +32,7 @@ async function readPublicProducts(baseUrl: string, anonKey: string): Promise<Sit
     const url = new URL('/rest/v1/products', baseUrl);
     url.searchParams.set('select', 'id,slug,last_observed_at,verification_status,has_ingredients,analysis_status');
     url.searchParams.set('is_visible', 'eq.true');
+    url.searchParams.set('analysis_status', 'neq.blocked');
     url.searchParams.set('verification_status', 'in.(reviewed,verified)');
     url.searchParams.set('has_ingredients', 'eq.true');
     url.searchParams.set('analysis_status', 'eq.ready');

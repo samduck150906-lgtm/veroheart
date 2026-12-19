@@ -331,7 +331,7 @@ function ProfileContent() {
     <div className="animate-fade-in" style={{ paddingBottom: '40px' }}>
       {activeTab !== 'account' && <Link to="/profile?tab=account" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 18, marginBottom: 20, borderRadius: 18, background: 'var(--surface-alt)', color: 'var(--text-dark)', textDecoration: 'none' }}>
         <User size={24} aria-hidden />
-        <div style={{ flex: 1 }}><strong style={{ fontSize: 16 }}>계정·설정</strong><p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>로그인한 계정을 관리합니다</p></div>
+        <div style={{ flex: 1 }}><strong style={{ fontSize: 16 }}>계정·설정</strong></div>
         <ChevronRight size={18} aria-hidden />
       </Link>}
 

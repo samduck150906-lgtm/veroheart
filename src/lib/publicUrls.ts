@@ -19,3 +19,13 @@ export function publicUrl(path: string): string {
   }
   return new URL(path, getPublicOrigin()).href;
 }
+
+/** A custom app link can be opened explicitly from a shared public web page. */
+export function productPathFromNativeLink(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'com.veroro.app:' || url.hostname !== 'product' || url.username || url.password || url.port || url.search || url.hash) return null;
+    const id = decodeURIComponent(url.pathname.slice(1));
+    return /^[a-zA-Z0-9_-]{1,128}$/.test(id) ? `/product/${encodeURIComponent(id)}` : null;
+  } catch { return null; }
+}

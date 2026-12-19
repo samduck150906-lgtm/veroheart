@@ -1,3 +1,4 @@
+import { normalizeProductDisplayName } from '../../utils/productDisplay';
 import ProductThumb from '../ProductThumb';
 import { productImageUrl } from '../../utils/productImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -67,7 +68,7 @@ function refFromLog(log: PetFeedingLog): ProductRef {
   return {
     productId: log.isCustomProduct ? null : log.productId,
     customName: log.isCustomProduct ? log.customProductName ?? '' : null,
-    label: log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product?.name ?? '제품',
+    label: log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product ? normalizeProductDisplayName(log.product) : '제품',
     imageUrl: log.isCustomProduct ? null : log.product?.imageUrl ?? null,
   };
 }
@@ -816,7 +817,7 @@ function FeedingLogCard({
   onViewAnalysis: (productId: string) => void;
 }) {
   const meta = feedingTypeMeta(logFeedingType(log));
-  const name = log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product?.name ?? '제품';
+  const name = log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product ? normalizeProductDisplayName(log.product) : '제품';
   const brand = log.isCustomProduct ? '직접 입력' : log.product?.brand ?? '';
   const img = log.isCustomProduct ? null : log.product?.imageUrl ?? null;
   const timeText = log.feedingTime ?? mealPeriodLabel(log.mealPeriod);
@@ -1300,7 +1301,7 @@ function MemoSearchSheet({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {results.map((log) => {
-            const name = log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product?.name ?? '제품';
+            const name = log.isCustomProduct ? log.customProductName ?? '직접 입력 제품' : log.product ? normalizeProductDisplayName(log.product) : '제품';
             return (
               <button
                 key={log.id}

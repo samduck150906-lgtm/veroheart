@@ -17,7 +17,7 @@ export const PRODUCT_COLUMNS = [
   'verification_status', 'coupang_product_id', 'coupang_link', 'barcode',
   'kcal_per_100g', 'packaging_weight_g', 'allergen_free_tags',
   'is_sponsored', 'sponsor_label', 'sponsor_order',
-  'is_visible', 'is_pinned', 'pinned_order',
+  'catalog_source_note', 'is_visible', 'is_pinned', 'pinned_order',
 ] as const;
 
 export const NUTRITION_COLUMNS = [
@@ -28,7 +28,7 @@ export const INGREDIENT_COLUMNS = [
   'name_ko', 'name_en', 'risk_level', 'description', 'category',
   'aliases', 'nutrition_tags', 'caution_conditions', 'allergy_triggers',
   'moisture_pct', 'crude_protein_pct', 'crude_fat_pct', 'crude_ash_pct', 'crude_fiber_pct',
-  'nutrition_source',
+  'nutrition_source', 'is_visible',
 ] as const;
 
 export const RISK_LEVELS = new Set(['safe', 'caution', 'danger']);
@@ -178,6 +178,7 @@ export function normalizeProductPayload(raw: Record<string, unknown>): Record<st
   const product = pick(raw, PRODUCT_COLUMNS);
   product.name = requireText(product.name, '제품명');
   product.brand_name = requireText(product.brand_name, '브랜드');
+  if ('catalog_source_note' in product) product.catalog_source_note = optionalText(product.catalog_source_note, '제품 안내', 2000);
 
   if (product.main_category !== undefined) {
     const mainCategory = requireText(product.main_category, '대분류', 40).replace(/\s+/g, ' ');
@@ -329,6 +330,7 @@ export function normalizeIngredientPayload(raw: Record<string, unknown>): Record
   const ingredient = pick(raw, INGREDIENT_COLUMNS);
 
   ingredient.name_ko = requireText(ingredient.name_ko, '한글 성분명');
+  if ('is_visible' in ingredient && typeof ingredient.is_visible !== 'boolean') throw new ValidationError('원료 노출 상태가 올바르지 않습니다.');
   ingredient.name_en = optionalText(ingredient.name_en, '영문 성분명', MAX_NAME_LEN);
   ingredient.description = optionalText(ingredient.description, '설명');
   ingredient.category = optionalText(ingredient.category, '성분 분류', MAX_NAME_LEN);
