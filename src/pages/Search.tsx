@@ -18,6 +18,7 @@ import { ProductGridSkeleton } from '../components/Skeleton';
 import type { Product } from '../types';
 import { TossFilterSection } from '../components/TossUI';
 import { searchProductsPage, getAllIngredients, getBrands } from '../lib/supabase';
+import { CATALOG_RESULT_PAGE_SIZE } from '../lib/catalogPagination';
 import { useStore } from '../store/useStore';
 import standardFeedData from '../data/standard_feed_data.json';
 import { useStandardFeedDetail, type StandardFeedDetail } from '../lib/standardFeedDetail';
@@ -109,7 +110,7 @@ export default function Search() {
   const navigationType = useNavigationType();
   const viewKey = `${location.key}:${location.search}`;
   const rememberedView = useMemo(() => navigationType === 'POP' ? readSearchView(viewKey) : undefined, [viewKey, navigationType]);
-  const loadedPrefix = useRef(100);
+  const loadedPrefix = useRef(CATALOG_RESULT_PAGE_SIZE);
   const restoreScroll = useRef<number | null>(null);
   useEffect(() => () => {
     rememberSearchView(viewKey, { targetOffset: loadedPrefix.current,
@@ -324,7 +325,7 @@ export default function Search() {
           page = next;
         }
         if (cancelled || epoch !== requestEpoch.current) return;
-        loadedPrefix.current = page.nextOffset ?? lastOffset + 100;
+        loadedPrefix.current = page.nextOffset ?? lastOffset + CATALOG_RESULT_PAGE_SIZE;
         setSearchResults(results);
         setNextOffset(page.nextOffset);
         setIsShowingBroadMatches(showingBroadMatches);
@@ -367,7 +368,7 @@ export default function Search() {
           sort: sortBy === 'rating' ? 'rating' : 'relevance',
         }, nextOffset);
       if (epoch !== requestEpoch.current) return;
-      loadedPrefix.current = page.nextOffset ?? nextOffset + 100;
+      loadedPrefix.current = page.nextOffset ?? nextOffset + CATALOG_RESULT_PAGE_SIZE;
       setSearchResults(previous => [...new Map([...previous, ...page.products].map(p => [p.id, p])).values()]);
       setNextOffset(page.nextOffset);
     } catch (error) {

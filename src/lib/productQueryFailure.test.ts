@@ -32,6 +32,15 @@ describe('missing product source schema is an error, not product absence', () =>
     expect(api.calls).toContainEqual(['in', ['verification_status', strict ? ['verified'] : ['reviewed', 'verified']]]);
     expect(api.calls.filter(([method]) => method === 'select')).toHaveLength(1); // no unsafe fallback
   });
+  it('uses the bounded detail projection and honors its hidden-product result', async () => {
+    const { getProductDetail } = await import('./supabase');
+    api.rpc.mockResolvedValueOnce({data:{product:{id:'fixture-product',name:'Synthetic',brand_name:'Fixture',product_type:'food',catalog_source_url:null}},error:null});
+    expect((await getProductDetail('fixture-product'))?.id).toBe('fixture-product');
+    expect(api.from).not.toHaveBeenCalled();
+    api.rpc.mockResolvedValueOnce({data:{product:null},error:null});
+    expect(await getProductDetail('fixture-product')).toBeNull();
+    expect(api.from).not.toHaveBeenCalled();
+  });
   it('rejects list/search failures rather than returning an empty successful page', async () => {
     const { getProductsPage, searchProductsPage, getProductsByBrand, searchDiaryProducts, getBrands, getReviews } = await import('./supabase');
     await expect(getProductsPage()).rejects.toThrow('제품 목록을 불러오지 못했습니다');
